@@ -155,7 +155,7 @@ test('Master prompt states: hover eases in, Enter presses, busy shows and blocks
   await ui.unmount()
 })
 
-test('VS Code: the original band above the box (ctx, 5h, 7d, cache, then Master prompt), and the button works', async ($, on) => {
+test('VS Code: one small Master prompt button above the message box, and it works', async ($, on) => {
   engine(on)
   let filled = ''
   on('session.usage', () => ({ value: USAGE }))
@@ -166,10 +166,7 @@ test('VS Code: the original band above the box (ctx, 5h, 7d, cache, then Master 
   const above = await $.ui.mount({ ...BAND, surface: 'vscode' })
   const button = (await above.find({ type: 'Button' } as never)) as { props: { label: string } } | undefined
   expect(button?.props.label).toBe('✦ Master prompt')
-  for (const label of [/^ctx$/, /^5h$/, /^7d$/, /^cache$/]) expect(await above.find({ type: 'Text', text: label })).toBeDefined()
-  expect(await above.find({ type: 'Client' } as never)).toBeUndefined() // VS Code draws a Client empty
-  const tree = JSON.stringify(await above.find({ type: 'Box' } as never))
-  expect(/ctx.*5h.*7d.*◷.*cache.*✦ Master prompt$/.test((JSON.parse(tree) as { text: string }).text)).toBe(true) // the button last, on the right
+  expect(await above.find({ type: 'Text', text: /^(5h|7d)$/ })).toBeUndefined() // the button alone
   await above.press({ key: 'master' })
   expect(filled).toBe('better')
   await above.unmount()
@@ -416,7 +413,7 @@ test('reduced motion: no shimmer, no spinner, loading still plain to see', () =>
 test('light theme: the footer and hint line draw no fixed colours on the app background', async ($, on) => {
   engine(on)
   on('session.usage', () => ({ value: USAGE }))
-  for (const mount of [{ ...FOOTER, surface: 'desktop' as const }, { ...HINT, surface: 'terminal' as const }, { ...BAND, surface: 'vscode' as const }]) {
+  for (const mount of [{ ...FOOTER, surface: 'desktop' as const }, { ...HINT, surface: 'terminal' as const }]) {
     const ui = await $.ui.mount(mount)
     const tree = JSON.stringify(await ui.find({ type: 'Box' } as never))
     // Only the Master prompt Client draws its own background, so it may use fixed colours.
