@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Master prompt: a Claude Code mod">
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Master prompt: a lightweight prompt enhancer for Claude Code">
   <defs>
     <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
       <stop offset="0" stop-color="#1a1614"/>
@@ -40,5 +40,5 @@
   </g>
   <path d="M192 112 C 197 145, 207 155, 240 160 C 207 165, 197 175, 192 208 C 187 175, 177 165, 144 160 C 177 155, 187 145, 192 112 Z" fill="#2a1710"/>
   <text x="316" y="164" font-family="Poppins, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="76" font-weight="700" fill="#faf7f5">Master <tspan fill="#e08a68">prompt</tspan></text>
-  <text x="320" y="214" font-family="Poppins, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" fill="#b8aca5">A Claude Code mod: better prompts, and your limits at a glance</text>
+  <text x="320" y="214" font-family="Poppins, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" fill="#b8aca5">A lightweight prompt enhancer for Claude Code</text>
 </svg>

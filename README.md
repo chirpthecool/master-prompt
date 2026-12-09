@@ -1,68 +1,121 @@
 <p align="center">
-  <img src="assets/banner.svg" alt="Master prompt: a Claude Code mod" width="100%">
+  <img src="assets/banner.svg" alt="Master prompt: a lightweight prompt enhancer for Claude Code" width="100%">
 </p>
 
 <p align="center">
   <a href="CHANGELOG.md"><img alt="Version 0.3.0" src="https://img.shields.io/badge/version-0.3.0-d97757?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7ea7e6?style=flat-square"></a>
   <img alt="Works in Desktop, terminal and VS Code" src="https://img.shields.io/badge/works%20in-Desktop%20%7C%20terminal%20%7C%20VS%20Code-8a8f98?style=flat-square">
-  <img alt="Claude Code mod" src="https://img.shields.io/badge/Claude%20Code-mod-c1613f?style=flat-square">
+  <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-c1613f?style=flat-square">
+</p>
+
+<h3 align="center">A lightweight prompt enhancer for Claude Code.</h3>
+
+<p align="center">
+  Write a rough prompt, press one button, and get a clearer, more complete prompt back. You check it, then send it.
 </p>
 
 <p align="center">
-  Master prompt is a Claude Code mod that turns a rough draft into a clearer prompt with one press, and shows your usage limits and prompt-cache timer next to the prompt box.
-</p>
-
-<p align="center">
-  <a href="#install"><b>Install</b></a> ·
+  <a href="#quick-start"><b>Quick start</b></a> ·
+  <a href="#before-and-after">Example</a> ·
   <a href="#features">Features</a> ·
   <a href="#faq">FAQ</a> ·
   <a href="CHANGELOG.md">Changelog</a>
 </p>
 
-## Install
+## What it is
 
-### 1. Add the mod
+Master prompt adds a button next to the box where you type to Claude Code (Anthropic's coding assistant). Press it, and your prompt is replaced by an enhanced prompt: the same request, with the goal, the limits and what "finished" looks like spelled out. All your details stay in. Nothing is sent until you send it.
 
-In a Claude Code terminal session, type:
+It is small. It's a mod, which is an add-on that changes how Claude Code looks or works. It has 4 source files, no dependencies to install and no build step.
+
+It also shows how much of your usage limits you've used, right beside the box.
+
+## Quick start
+
+**1. Install it.** In Claude Code in a terminal, type:
 
 ```text
 /plugin install master-prompt --marketplace chirpthecool/master-prompt
 ```
 
-Answer `y` to add the marketplace, then pick a scope. The user scope installs it for every session.
+Answer `y`, then pick a scope. The user scope turns it on for every session.
 
-Or from a shell:
+<details>
+<summary>Other ways to install</summary>
+
+From a shell (a command window):
 
 ```sh
 claude plugin install master-prompt --marketplace chirpthecool/master-prompt
 ```
 
-### 2. Start a session
+The Desktop app doesn't run `/plugin`. Click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `chirpthecool/master-prompt`, then **Add plugin**.
 
-Open a new Claude Code session in the Desktop app, the terminal or VS Code. The Master prompt button and the usage figures show up next to the prompt box.
+</details>
+
+**2. Open a new session** in the Desktop app, the terminal or VS Code.
 
 > [!IMPORTANT]
 > VS Code loads mods only when a session starts. After you install or update, open a new Claude Code session there.
 
-<details>
-<summary>Installing from the Desktop app</summary>
+**3. Use it.** Type a rough prompt in the box, press **Master prompt** (the ✦ button in the Desktop app), read the enhanced prompt, change anything you like, and send it.
 
-The Desktop app doesn't run `/plugin`. Click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `chirpthecool/master-prompt`, then **Add plugin**.
+## Before and after
+
+You type this rough prompt:
+
+```text
+fix the login bug where users get logged out after refreshing
+```
+
+Master prompt gives back an enhanced prompt that starts like this:
+
+```text
+Fix the bug where users are logged out after refreshing the page, so a signed-in
+session persists across a full page reload.
+
+Goal and definition of done
+- A user who logs in and then refreshes (F5, hard reload, or opening the same app
+  in a new tab) stays logged in and sees the same authenticated view.
+- Sessions that really are invalid still log the user out: expired, revoked, or
+  tampered credentials, and an explicit logout.
+- The fix addresses the root cause. Do not paper over it with a redirect, a retry
+  loop, or a re-login prompt.
+```
+
+It goes on with steps to follow, edge cases to cover, how to check the fix and what to report. Results vary from run to run.
+
+<details>
+<summary>How this example was made</summary>
+
+The mod's own instruction and this rough prompt were sent to the model it uses by default (`sonnet`, low effort) with `claude -p`, and the start of the reply is copied here. The whole reply is about 50 lines.
 
 </details>
 
 ## Features
 
-### Master prompt
+### The enhancer
 
-Type a rough draft, press the button, and the draft is replaced by a rewrite that spells out the goal, the constraints and what "done" means, with all your details kept. Nothing is sent: you read it, change what you like and send it yourself.
+- One press makes one request to the model. Its reply replaces your prompt in the box, unsent.
+- If you keep typing while it works, your text wins and the enhanced prompt is dropped.
+- If something goes wrong, a message says why and your prompt stays as it was.
 
-1. Type a draft, such as `fix the login bug where users get logged out after refreshing`.
-2. Press Master prompt (✦ in the Desktop app).
-3. Read the rewrite, edit it, and send it.
+### Spend more when you want to
 
-If you keep typing while it works, your text wins and the rewrite is dropped. If the call fails, a message says why and your draft stays as it was.
+A token is a small piece of text, about 4 characters of English. Models are limited, and charged, in tokens. Effort is how hard the model thinks before it answers.
+
+Press Master prompt again while the box still holds its enhanced prompt, unchanged, and it enhances that text again one level up. Once you edit the text or type a new prompt, the next press starts back at your budget.
+
+To start higher every time, change the **Master prompt budget** setting. Claude Code asks for it when you install the mod, and it's also in the config menu.
+
+| Budget | Model and effort | Longest reply | Longest prompt |
+|---|---|---|---|
+| `light` (default) | `sonnet`, low | 2,048 tokens | 4,000 characters |
+| `standard` | `sonnet`, medium | 4,096 tokens | 8,000 characters |
+| `deep` | `opus`, high | 8,192 tokens | 16,000 characters |
+
+Higher levels cost more per press. A prompt over the limit is turned away before any request is made. If an enhanced prompt runs past the longest reply, it's dropped and your prompt stays.
 
 ### Usage figures
 
@@ -74,7 +127,9 @@ If you keep typing while it works, your text wins and the rewrite is dropped. If
 | `–` | Claude Code hasn't reported that limit yet |
 | `◷ 58m` | Minutes the prompt cache stays warm, or `cold` once it has expired |
 
-A figure is in your theme's text colour below 50%, its blue from 50% and Claude orange from 90%, so it stays readable in light and dark themes.
+The prompt cache is Claude Code's short-term memory of your conversation. While it's warm, your next message costs less.
+
+A figure is in your theme's text colour below 50%, blue from 50% and orange from 90%, so it's readable in light and dark themes.
 
 ### Where it shows up
 
@@ -84,48 +139,19 @@ A figure is in your theme's text colour below 50%, its blue from 50% and Claude 
 | Terminal | Hint line under the prompt | Button on the same line |
 | VS Code | Not shown; VS Code's sidebar already has usage | Small button above the message box |
 
-### Spending more on a rewrite
-
-Press Master prompt again while the box still holds its rewrite, unchanged, and it rewrites that text one level up. Once you edit the text or type a new draft, the next press starts back at your budget.
-
-To start higher every time, change the **Master prompt budget** setting. Claude Code asks for it when you install the mod, and it's also in the config menu.
-
-| Budget | Model and effort | Reply cap | Longest draft |
-|---|---|---|---|
-| `light` (default) | `sonnet`, low | 2,048 tokens | 4,000 characters |
-| `standard` | `sonnet`, medium | 4,096 tokens | 8,000 characters |
-| `deep` | `opus`, high | 8,192 tokens | 16,000 characters |
-
-Higher levels cost more per press. A draft over the limit is turned away before any call, and a rewrite that runs into the reply cap is dropped so your draft stays.
-
-## Building from source
-
-There's nothing to build: Claude Code runs the TypeScript in [`hooks/`](hooks) directly. To try a change, start Claude Code with the folder as a plugin directory:
-
-```sh
-claude --plugin-dir .
-```
-
-Check it with the validator and the tests:
-
-```sh
-claude plugin validate .
-claude plugin test .
-```
-
 ## FAQ
 
 <details>
 <summary><b>Does Master prompt use my usage?</b></summary>
 
-Each press makes one call, which counts toward your usage like any request. By default it's `sonnet` at low effort with the reply capped at 2,048 tokens. The figures and the cache timer read numbers Claude Code already has and never call a model.
+Yes. Each press makes one request, which counts toward your usage like any other. On the default budget that's `sonnet` at low effort, with a reply of at most 2,048 tokens. The usage figures and the cache timer read numbers Claude Code already has and never call a model.
 
 </details>
 
 <details>
 <summary><b>What does a press send?</b></summary>
 
-A short rewrite instruction and the draft in your prompt box, through Claude Code's own connection. It doesn't send your conversation history or any files.
+A short instruction and the prompt in your box, through Claude Code's own connection. It doesn't send your conversation history or any files.
 
 </details>
 
@@ -149,6 +175,21 @@ VS Code draws mod buttons itself, in your theme's colours and without the animat
 Please [open an issue](../../issues/new). A screenshot and the app you were using help a lot.
 
 </details>
+
+## Building from source
+
+There's nothing to build: Claude Code runs the TypeScript in [`hooks/`](hooks) directly. To try a change, start Claude Code with the folder as a plugin directory:
+
+```sh
+claude --plugin-dir .
+```
+
+Check it with the validator and the tests:
+
+```sh
+claude plugin validate .
+claude plugin test .
+```
 
 ## License
 
