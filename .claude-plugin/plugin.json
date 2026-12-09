@@ -1,6 +1,6 @@
 {
   "name": "prompt-gauges",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Usage figures and the prompt-cache timer under the prompt, and a Master prompt button that rewrites your draft",
   "types": "./types/index.d.ts",
   "author": {
