@@ -6,15 +6,14 @@ import type { Gauges } from '../types'
 
 import { theme } from './theme'
 import { usageStyle } from './usage'
-import type { UsageStyle } from './usage'
 
 const C = theme.color
 
 type BarElements = Elements[RenderSurface]
 
-const gauges = atom({ plugin: 'prompt-gauges', key: 'gauges' } as const, {} as Gauges)
-const now = atom({ plugin: 'prompt-gauges', key: 'now' } as const, 0)
-const isRewriting = atom({ plugin: 'prompt-gauges', key: 'isRewriting' } as const, false)
+const gauges = atom({ plugin: 'master-prompt', key: 'gauges' } as const, {} as Gauges)
+const now = atom({ plugin: 'master-prompt', key: 'now' } as const, 0)
+const isRewriting = atom({ plugin: 'master-prompt', key: 'isRewriting' } as const, false)
 
 const MASTER = `Rewrite the draft prompt below into a stronger, more ambitious prompt for a coding agent.
 Keep the person's intent and every concrete detail (names, paths, numbers). Make the goal and what "done" looks like explicit, raise the bar where it helps (edge cases, tests, verification), and add useful constraints. Do not invent facts about their project.
@@ -41,23 +40,9 @@ export const toGauges = (u: Pick<SessionUsage, 'context' | 'rateLimits' | 'promp
 export const cacheMinutes = (expiresAt: number | undefined, at: number) =>
   Math.max(0, Math.ceil(((expiresAt ?? 0) - at) / 60_000))
 
-// The terminal has no SVG: a quarter-step circle glyph stands in for the ring.
+// A quarter-step circle glyph for the ring: text, so it takes the theme's colours.
 const glyph = (pct: number) => ['○', '◔', '◑', '◕', '●'][Math.min(4, Math.max(0, Math.round(pct / 25)))]
 
-
-const ringSvg = (pct: number, style: UsageStyle) => {
-  const { ring: d, ringStroke: w } = theme.size
-  const r = (d - w) / 2
-  const c = 2 * Math.PI * r
-  const dash = (c * Math.min(Math.max(pct, 0), 100)) / 100
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${d}" height="${d}" viewBox="0 0 ${d} ${d}"><circle cx="${d / 2}" cy="${d / 2}" r="${r}" fill="none" stroke="${C.ringTrack}" stroke-width="${w}"/><circle cx="${d / 2}" cy="${d / 2}" r="${r}" fill="none" stroke="${style.color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${dash} ${c}" transform="rotate(-90 ${d / 2} ${d / 2})"/></svg>`
-}
-
-// The reference's clock glyph, tinted as the composer tints it.
-const clockSvg = (color: string) => {
-  const d = theme.size.icon
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${d}" height="${d}" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.25" fill="none" stroke="${color}" stroke-width="1.5"/><path d="M8 4.5V8l2.5 1.5" fill="none" stroke="${color}" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`
-}
 
 // The host's own Button, where no custom-drawn one can be: phones and VS Code.
 function nativeMaster($: EngineInterface, Button: BarElements['Button'], busy: boolean) {
@@ -121,35 +106,29 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
   const busy = await read($, isRewriting)
   const { Box, Text, Button } = ui
   const Client = opts.button === 'drawn' && 'Client' in ui ? ui.Client : undefined
-  const Svg = !opts.plain && 'Svg' in ui ? ui.Svg : undefined
 
-  // Each figure is a pill like the composer's "Opus 5.5 Low": value, then muted unit.
-  const pill = (key: string, icon: unknown, value: string, unit?: string) => (
-    <Box key={key} flexDirection="row" alignItems="center" gap={1} paddingX={1} backgroundColor={C.chip} {...(compact ? {} : { borderStyle: 'round', borderColor: C.chip })}>
+  // Each figure sits on the app's own background, so every colour is a theme key.
+  const pill = (key: string, icon: unknown, value: string) => (
+    <Box key={key} flexDirection="row" alignItems="center" gap={1} paddingX={1}>
       {icon as never}
-      <Text size="caption" color={C.text}>{value}</Text>
-      {unit === undefined ? null : <Text size="caption" color={C.textMuted}>{unit}</Text>}
+      <Text size="caption" color={theme.value}>{value}</Text>
     </Box>
   )
   // Value coloured by how near the limit it is; unit muted, as the composer's pills.
   const ring = (name: string, pct: number | undefined, resets: number | undefined) => {
     const st = usageStyle(name, pct, resets, at)
-    const icon = pct === undefined || opts.plain ? null : Svg ? (
-      <Svg source={ringSvg(pct, st)} alt={st.alt} width={theme.size.ring} height={theme.size.ring} />
-    ) : (
-      <Text color={st.color}>{glyph(pct)}</Text>
-    )
+    const icon = pct === undefined || opts.plain ? null : <Text color={st.color}>{glyph(pct)}</Text>
     return (
-      <Box key={name} flexDirection="row" alignItems="center" gap={1} paddingX={1} backgroundColor={C.chip} {...(compact ? {} : { borderStyle: 'round', borderColor: C.chip })}>
-        {icon as never}
+      <Box key={name} flexDirection="row" alignItems="center" gap={1} paddingX={1}>
+        {icon}
         <Text size="caption" color={st.color} bold={st.bold}>{st.text}</Text>
-        <Text size="caption" color="subtle">{name}</Text>
+        <Text size="caption" color={theme.label}>{name}</Text>
       </Box>
     )
   }
 
   const minutes = cacheMinutes(g.cacheExpiresAt, at)
-  const clock = minutes > 0 ? C.icon : C.accentSoft
+  const clock = minutes > 0 ? theme.label : theme.cold
   const cacheLabel = minutes > 0 ? `${minutes}m` : 'cold'
 
   return (
@@ -164,7 +143,7 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
       {ring('7d', g.sevenDay, g.sevenDayResetsAt)}
       {pill(
         'cache',
-        Svg ? <Svg source={clockSvg(clock)} alt={minutes > 0 ? `Prompt cache warm, ${minutes} minutes left` : 'Prompt cache cold'} width={theme.size.icon} height={theme.size.icon} /> : <Text color={clock}>◷</Text>,
+        <Text color={clock}>◷</Text>,
         cacheLabel,
       )}
       {tail === undefined ? null : <Box key="hint">{tail as never}</Box>}

@@ -5,7 +5,7 @@ import MasterButton from './master-button'
 import { usageColor } from './usage'
 
 const BAND = {
-  plugin: 'prompt-gauges',
+  plugin: 'master-prompt',
   component: 'AbovePrompt',
   props: { hasSurvey: false, isCollapsed: false, isWorking: false, maxRows: 10, bodyColumns: 100, scroll: { offset: 0, bodyRows: 10 }, view: {} },
 } as const
@@ -21,14 +21,14 @@ const engine = (on: On) =>
 
 // The row under the prompt, where terminal and desktop now draw the bar.
 const HINT = {
-  plugin: 'prompt-gauges',
+  plugin: 'master-prompt',
   component: 'PromptHint',
   props: { isDraft: false, isWorking: false, hint: '? for shortcuts' },
 } as const
 
 // Desktop's footer, left of the model name.
 const FOOTER = {
-  plugin: 'prompt-gauges',
+  plugin: 'master-prompt',
   component: 'SessionMode',
   props: { modes: ['focus'] },
 } as const
@@ -408,4 +408,17 @@ test('reduced motion: no shimmer, no spinner, loading still plain to see', () =>
   const loading = b.draw(true)
   expect(b.glyph(loading).children[0]).toBe('…')
   expect(loading.props.borderColor).toBe('#474747') // snaps: no motion to sit through
+})
+
+test('light theme: the footer and hint line draw no fixed colours on the app background', async ($, on) => {
+  engine(on)
+  on('session.usage', () => ({ value: USAGE }))
+  for (const mount of [{ ...FOOTER, surface: 'desktop' as const }, { ...HINT, surface: 'terminal' as const }]) {
+    const ui = await $.ui.mount(mount)
+    const tree = JSON.stringify(await ui.find({ type: 'Box' } as never))
+    // Only the Master prompt Client draws its own background, so it may use fixed colours.
+    const outside = tree.replace(/\{"type":"Client".*?\}\}/g, '')
+    expect(/"(color|backgroundColor|borderColor)":"#/.test(outside)).toBe(false)
+    await ui.unmount()
+  }
 })

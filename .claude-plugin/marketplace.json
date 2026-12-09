@@ -1,5 +1,5 @@
 {
-  "name": "prompt-gauges",
+  "name": "master-prompt",
   "owner": { "name": "Chirp" },
-  "plugins": [{ "name": "prompt-gauges", "source": "./" }]
+  "plugins": [{ "name": "master-prompt", "source": "./" }]
 }

@@ -1,0 +1,44 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="320" viewBox="0 0 1280 320" role="img" aria-label="Master prompt: a Claude Code mod">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#1a1614"/>
+      <stop offset="1" stop-color="#26201d"/>
+    </linearGradient>
+    <linearGradient id="tile" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f4c9b6"/>
+      <stop offset="0.5" stop-color="#e08a68"/>
+      <stop offset="1" stop-color="#c1613f"/>
+    </linearGradient>
+    <linearGradient id="shine" x1="0" y1="0" x2="1" y2="0.6">
+      <stop offset="0.38" stop-color="#fff" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#fff" stop-opacity="0.55"/>
+      <stop offset="0.62" stop-color="#fff" stop-opacity="0"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#d97757" stop-opacity="0.4"/>
+      <stop offset="1" stop-color="#d97757" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="wave1" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#d97757" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#d97757" stop-opacity="0.55"/>
+      <stop offset="1" stop-color="#d97757" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="wave2" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#7ea7e6" stop-opacity="0"/>
+      <stop offset="0.5" stop-color="#7ea7e6" stop-opacity="0.45"/>
+      <stop offset="1" stop-color="#7ea7e6" stop-opacity="0"/>
+    </linearGradient>
+    <clipPath id="clip"><rect x="120" y="88" width="144" height="144" rx="38"/></clipPath>
+  </defs>
+  <rect width="1280" height="320" rx="24" fill="url(#bg)"/>
+  <path d="M0 262 C 200 222, 400 302, 640 262 S 1080 222, 1280 262" fill="none" stroke="url(#wave1)" stroke-width="3"/>
+  <path d="M0 284 C 220 304, 420 244, 660 284 S 1060 304, 1280 280" fill="none" stroke="url(#wave2)" stroke-width="2"/>
+  <circle cx="192" cy="160" r="130" fill="url(#glow)"/>
+  <g clip-path="url(#clip)">
+    <rect x="120" y="88" width="144" height="144" fill="url(#tile)"/>
+    <rect x="80" y="48" width="160" height="240" fill="url(#shine)"/>
+  </g>
+  <path d="M192 112 C 197 145, 207 155, 240 160 C 207 165, 197 175, 192 208 C 187 175, 177 165, 144 160 C 177 155, 187 145, 192 112 Z" fill="#2a1710"/>
+  <text x="316" y="164" font-family="Poppins, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="76" font-weight="700" fill="#faf7f5">Master <tspan fill="#e08a68">prompt</tspan></text>
+  <text x="320" y="214" font-family="Poppins, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="28" fill="#b8aca5">A Claude Code mod: better prompts, and your limits at a glance</text>
+</svg>
