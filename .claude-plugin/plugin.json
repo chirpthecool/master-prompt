@@ -1,7 +1,7 @@
 {
   "name": "master-prompt",
   "version": "0.3.0",
-  "description": "Master prompt rewrites your draft into a clearer prompt, and shows your usage limits and prompt-cache timer next to the prompt",
+  "description": "A lightweight prompt enhancer: one press turns your rough prompt into a clearer, more complete one. Also shows your usage limits and prompt-cache timer next to the prompt box",
   "types": "./types/index.d.ts",
   "author": {
     "name": "Chirp"
@@ -11,7 +11,7 @@
     "budget": {
       "type": "string",
       "title": "Master prompt budget",
-      "description": "How many tokens a rewrite may spend. light: sonnet, low effort, 2,048-token reply, 4,000-character drafts. standard: sonnet, medium effort, 4,096-token reply, 8,000-character drafts. deep: opus, high effort, 8,192-token reply, 16,000-character drafts. Pressing Master prompt again on its own unchanged rewrite steps up one level.",
+      "description": "How many tokens an enhancement may spend. light: sonnet, low effort, 2,048-token reply, 4,000-character prompts. standard: sonnet, medium effort, 4,096-token reply, 8,000-character prompts. deep: opus, high effort, 8,192-token reply, 16,000-character prompts. Pressing Master prompt again on its own unchanged enhanced prompt steps up one level.",
       "default": "light",
       "options": [
         "light",
@@ -19,5 +19,12 @@
         "deep"
       ]
     }
-  }
+  },
+  "keywords": [
+    "prompt-enhancer",
+    "prompt-engineering",
+    "lightweight",
+    "claude-code",
+    "usage-limits"
+  ]
 }

@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Presented as a lightweight prompt enhancer. Messages, the settings text and the docs say "prompt" and "enhanced prompt" instead of "draft" and "rewrite". Master prompt works the same way.
+
 ## [0.3.0] - 2026-12-09
 
 ### Changed
@@ -12,18 +18,18 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Fixed
 
-- A rewrite cut off at the 2,048-token reply cap no longer replaces your draft. Your draft is kept and a message says the rewrite was too long.
+- A rewrite cut off at the 2,048-token reply cap no longer replaces your prompt. Your prompt is kept and a message says the enhanced prompt was too long.
 
 ### Added
 
 - A **Master prompt budget** setting (`light`, `standard`, `deep`) for spending more on each rewrite, and pressing again on an unchanged rewrite now rewrites it one level up.
-- Drafts over 4,000 characters are turned away before any call is made, with a message asking for a shorter draft.
+- Prompts over 4,000 characters are turned away before any call is made, with a message asking for a shorter prompt.
 
 ## [0.2.0] - 2026-12-09
 
 ### Fixed
 
-- Master prompt no longer overwrites text you type into the box while a rewrite is running. If the draft changed, your text stays and a message tells you to press the button again.
+- Master prompt no longer overwrites text you type into the box while a rewrite is running. If your prompt changed, your text stays and a message tells you to press the button again.
 
 ## [0.1.0] - 2026-12-09
 
@@ -31,8 +37,9 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - 5-hour and 7-day usage figures, coloured from white through blue to orange as the limit fills, with a countdown to the reset at 100%.
 - Prompt-cache timer showing minutes left, or "cold".
-- Master prompt button that rewrites the draft in the prompt box and leaves it unsent, in the Desktop app, the terminal and VS Code.
+- Master prompt button that rewrites the prompt in the prompt box and leaves it unsent, in the Desktop app, the terminal and VS Code.
 
+[Unreleased]: https://github.com/chirpthecool/master-prompt/compare/v0.3.0...HEAD
 [0.3.0]: https://github.com/chirpthecool/master-prompt/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/chirpthecool/master-prompt/compare/c32d48d...v0.2.0
 [0.1.0]: https://github.com/chirpthecool/master-prompt/commit/c32d48d
