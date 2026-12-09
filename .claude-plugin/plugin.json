@@ -6,5 +6,18 @@
   "author": {
     "name": "Chirp"
   },
-  "license": "MIT"
+  "license": "MIT",
+  "userConfig": {
+    "budget": {
+      "type": "string",
+      "title": "Master prompt budget",
+      "description": "How many tokens a rewrite may spend. light: sonnet, low effort, 2,048-token reply, 4,000-character drafts. standard: sonnet, medium effort, 4,096-token reply, 8,000-character drafts. deep: opus, high effort, 8,192-token reply, 16,000-character drafts. Pressing Master prompt again on its own unchanged rewrite steps up one level.",
+      "default": "light",
+      "options": [
+        "light",
+        "standard",
+        "deep"
+      ]
+    }
+  }
 }
