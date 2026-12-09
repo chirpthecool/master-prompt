@@ -62,7 +62,7 @@ Type a rough draft, press the button, and the draft is replaced by a rewrite tha
 2. Press Master prompt (✦ in the Desktop app).
 3. Read the rewrite, edit it, and send it.
 
-If you keep typing while it works, your text wins and the rewrite is dropped. If the call fails, a message says why and your draft stays as it was.
+Drafts can be up to 4,000 characters. If you keep typing while it works, your text wins and the rewrite is dropped. If the call fails, a message says why and your draft stays as it was.
 
 ### Usage figures
 

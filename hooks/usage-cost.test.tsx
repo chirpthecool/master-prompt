@@ -135,3 +135,40 @@ test('a non-ASCII draft reaches the model whole', async ($, on) => {
   expect(seen.fills).toBe(1)
   await ui.unmount()
 })
+
+// Drafts too long to rewrite within the cap are turned away before any tokens are spent.
+const sizeRig = (on: On, draft: string) => {
+  const seen = { calls: 0, toasts: [] as string[] }
+  on('session.usage', () => ({ value: { context: { percent: 1 }, rateLimits: [] } as never }))
+  on('prompt.read', () => ({ value: { text: draft, cursor: draft.length } }))
+  on('prompt.fill', (_, e) => ({ isFilled: true, text: e.text, cursor: e.text.length }))
+  on('ui.toast', (_, e) => (seen.toasts.push(JSON.stringify(e)), { value: undefined }))
+  on('model.complete', () => (seen.calls++, { value: { isAnswered: true, text: 'Rewritten.', usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } } }))
+  on('ui.render', ($, e) => { const { Box } = $.ui.resolve(e); return <Box /> })
+  return seen
+}
+
+test('a draft at the length limit is rewritten', async ($, on) => {
+  const seen = sizeRig(on, 'a'.repeat(4000))
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  expect(seen.calls).toBe(1)
+  await ui.unmount()
+})
+
+test('a draft one character over the limit makes no call and says why', async ($, on) => {
+  const seen = sizeRig(on, 'a'.repeat(4001))
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  expect(seen.calls).toBe(0)
+  expect(seen.toasts.some(t => t.includes('4,000'))).toBe(true)
+  await ui.unmount()
+})
+
+test('the limit counts characters, not UTF-16 units: 4,000 emoji pass', async ($, on) => {
+  const seen = sizeRig(on, '🔒'.repeat(4000))
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  expect(seen.calls).toBe(1)
+  await ui.unmount()
+})

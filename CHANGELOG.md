@@ -14,6 +14,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - A rewrite cut off at the 2,048-token reply cap no longer replaces your draft. Your draft is kept and a message says the rewrite was too long.
 
+### Added
+
+- Drafts over 4,000 characters are turned away before any call is made, with a message asking for a shorter draft.
+
 ## [0.2.0] - 2026-12-09
 
 ### Fixed

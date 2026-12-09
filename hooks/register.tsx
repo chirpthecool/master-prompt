@@ -55,6 +55,11 @@ const REWRITE_MODEL = 'sonnet'
 // The reply's token cap. The result carries no stop reason, so a reply that used all
 // of it is taken as cut off.
 const MAX_TOKENS = 2048
+// Longest draft sent, in characters. A rewrite runs longer than its draft, and at about
+// 4 characters a token in English, 4,000 leaves the reply room under MAX_TOKENS.
+// shortcut: characters, not tokens; dense scripts such as Japanese can still hit the cap,
+// which the cut-off check then catches.
+const MAX_DRAFT_CHARS = 4000
 // Taken before any await, so a double press can never start a second call.
 let inFlight = false
 
@@ -72,6 +77,10 @@ async function rewrite($: EngineInterface) {
   const { text } = await $.prompt.read()
   if (!text.trim()) {
     $.ui.toast('Type a draft first, then press Master prompt')
+    return
+  }
+  if ([...text].length > MAX_DRAFT_CHARS) {
+    $.ui.toast(`Your draft is over ${MAX_DRAFT_CHARS.toLocaleString('en-US')} characters, too long to rewrite in one go; shorten it and press Master prompt again`)
     return
   }
   await update($, isRewriting, () => true)
