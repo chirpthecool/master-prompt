@@ -137,7 +137,7 @@ A figure is in your theme's text colour below 50%, blue from 50% and orange from
 |---|---|---|
 | Desktop app | Footer, left of the model name | Animated ✦ button beside the message box |
 | Terminal | Hint line under the prompt | Button on the same line |
-| VS Code | Not shown; VS Code's sidebar already has usage | Small button above the message box |
+| VS Code | A row above the message box, with context (`ctx`) as well | Button at the right of that row |
 
 ## FAQ
 
