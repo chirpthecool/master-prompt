@@ -15,11 +15,11 @@ const gauges = atom({ plugin: 'master-prompt', key: 'gauges' } as const, {} as G
 const now = atom({ plugin: 'master-prompt', key: 'now' } as const, 0)
 const isRewriting = atom({ plugin: 'master-prompt', key: 'isRewriting' } as const, false)
 
-const MASTER = `Rewrite the draft prompt below into a stronger, more ambitious prompt for a coding agent.
+const MASTER = `Rewrite the rough prompt below into a stronger, more ambitious prompt for a coding agent.
 Keep the person's intent and every concrete detail (names, paths, numbers). Make the goal and what "done" looks like explicit, raise the bar where it helps (edge cases, tests, verification), and add useful constraints. Do not invent facts about their project.
 Reply with the rewritten prompt only: no preamble, no quotes, no commentary.
 
-Draft:
+Rough prompt:
 `
 
 const resetsAt = (iso: string | undefined) => {
@@ -51,8 +51,8 @@ function nativeMaster($: EngineInterface, Button: BarElements['Button'], busy: b
 
 // How much a rewrite may spend, cheapest first. `light` is the default: a mid-size model
 // at low effort. `maxTokens` is the reply's cap; the result carries no stop reason, so a
-// reply that used all of it is taken as cut off. `maxChars` is the longest draft sent: a
-// rewrite runs longer than its draft, and at about 4 characters a token in English it
+// reply that used all of it is taken as cut off. `maxChars` is the longest prompt sent: an
+// enhanced prompt runs longer than the original, and at about 4 characters a token in English it
 // leaves the reply room under the cap.
 // shortcut: characters, not tokens; dense scripts such as Japanese can still hit the cap,
 // which the cut-off check then catches.
@@ -61,7 +61,7 @@ const LEVELS = [
   { name: 'standard', model: 'sonnet', effort: 'medium', maxTokens: 4096, maxChars: 8000 },
   { name: 'deep', model: 'opus', effort: 'high', maxTokens: 8192, maxChars: 16000 },
 ] as const
-// The `budget` setting's level: where every fresh draft starts.
+// The `budget` setting's level: where every new prompt starts.
 let startLevel = 0
 // The text Master prompt last put in the box and the level that wrote it: pressing again
 // while the box still holds exactly that goes one level up.
@@ -82,36 +82,36 @@ async function master($: EngineInterface) {
 async function rewrite($: EngineInterface) {
   const { text } = await $.prompt.read()
   if (!text.trim()) {
-    $.ui.toast('Type a draft first, then press Master prompt')
+    $.ui.toast('Type a prompt first, then press Master prompt')
     return
   }
   const again = last !== undefined && last.text === text
   const level = again ? Math.min(last!.level + 1, LEVELS.length - 1) : startLevel
   const L = LEVELS[level]!
   if ([...text].length > L.maxChars) {
-    $.ui.toast(`Your draft is over ${L.maxChars.toLocaleString('en-US')} characters, too long to rewrite in one go; shorten it and press Master prompt again`)
+    $.ui.toast(`Your prompt is over ${L.maxChars.toLocaleString('en-US')} characters, too long to enhance in one go; shorten it and press Master prompt again`)
     return
   }
-  if (again) $.ui.toast(`Rewriting again with more effort (${L.name})`)
+  if (again) $.ui.toast(`Enhancing again with more effort (${L.name})`)
   await update($, isRewriting, () => true)
   try {
     const r = await $.model.complete({ model: L.model, prompt: MASTER + text, maxTokens: L.maxTokens, effort: L.effort, thinking: false })
     if (r.isAnswered && r.text.trim() && r.usage.output_tokens >= L.maxTokens) {
-      $.ui.toast('The rewrite was too long and got cut off, so your draft was kept; try a shorter draft')
+      $.ui.toast('The enhanced prompt was too long and got cut off, so your prompt was kept; try a shorter prompt')
     } else if (r.isAnswered && r.text.trim()) {
       // Typed into the box while the model worked: keep that, never overwrite it.
       if ((await $.prompt.read()).text !== text) {
-        $.ui.toast('Your draft changed during the rewrite, so it was kept; press Master prompt again to rewrite it')
+        $.ui.toast('Your prompt changed while it was being enhanced, so your version was kept; press Master prompt again to enhance it')
         return
       }
       await $.prompt.fill({ text: r.text.trim(), mode: 'replace' })
       last = { text: r.text.trim(), level }
     } else {
-      $.ui.toast(`Master prompt failed (${r.isAnswered ? 'empty reply' : r.reason}); your draft is unchanged`)
+      $.ui.toast(`Master prompt failed (${r.isAnswered ? 'empty reply' : r.reason}); your prompt is unchanged`)
     }
   } catch (err) {
     // A thrown call (not a returned failure) must still tell the person, not vanish.
-    $.ui.toast(`Master prompt failed (${err instanceof Error ? err.message : String(err)}); your draft is unchanged`)
+    $.ui.toast(`Master prompt failed (${err instanceof Error ? err.message : String(err)}); your prompt is unchanged`)
   } finally {
     await update($, isRewriting, () => false)
   }
