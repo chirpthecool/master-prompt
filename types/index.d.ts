@@ -10,6 +10,6 @@ export type Gauges = {
 
 declare module 'claude-code' {
   interface PluginState {
-    'prompt-gauges': { gauges: Gauges; now: number; isRewriting: boolean }
+    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean }
   }
 }
