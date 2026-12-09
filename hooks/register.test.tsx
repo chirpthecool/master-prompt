@@ -48,7 +48,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     engine(on)
     const clock = mock.clock(on, { now: 1_000_000 })
     const t0 = clock.now()
-    let draft = 'add a login page'
+    let rough = 'add a login page'
     const sent: string[] = []
 
     on('session.usage', () => ({
@@ -56,13 +56,13 @@ for (const surface of ['terminal', 'desktop'] as const) {
     }))
     on('session.model', () => ({ value: 'claude-opus-5-5' }))
     on('session.start', (_, e) => ({ cwd: e.cwd }))
-    on('prompt.read', () => ({ value: { text: draft, cursor: draft.length } }))
+    on('prompt.read', () => ({ value: { text: rough, cursor: rough.length } }))
     on('model.complete', (_, e) => {
       sent.push(e.prompt)
       return { value: { isAnswered: true, text: 'Build a login page with tests.', usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } } }
     })
     on('prompt.fill', (_, e) => {
-      draft = e.text
+      rough = e.text
       return { isFilled: true, text: e.text, cursor: e.text.length }
     })
 
@@ -90,12 +90,12 @@ for (const surface of ['terminal', 'desktop'] as const) {
     await ui.pointer({ type: 'down', x: 2, y: 1, button: 'left' })
     await ui.pointer({ type: 'up', x: 2, y: 1, button: 'left' })
     expect(sent[0]).toContain('add a login page')
-    expect(draft).toBe('Build a login page with tests.')
+    expect(rough).toBe('Build a login page with tests.')
     await ui.unmount()
   })
 }
 
-test('cache reads cold once expired, and an empty draft calls no model', async ($, on) => {
+test('cache reads cold once expired, and an empty prompt calls no model', async ($, on) => {
     engine(on)
   let calls = 0
   mock.clock(on)
@@ -122,7 +122,7 @@ test('Master prompt states: hover eases in, Enter presses, busy shows and blocks
   on('session.usage', () => ({ value: USAGE }))
   on('session.model', () => ({ value: 'claude-opus-5-5' }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('prompt.read', () => ({ value: { text: 'draft', cursor: 5 } }))
+  on('prompt.read', () => ({ value: { text: 'rough', cursor: 5 } }))
   on('prompt.fill', (_, e) => ({ isFilled: true, text: e.text, cursor: e.text.length }))
   on('model.complete', async () => {
     calls += 1
@@ -160,7 +160,7 @@ test('VS Code: one small Master prompt button above the message box, and it work
   let filled = ''
   on('session.usage', () => ({ value: USAGE }))
   on('session.model', () => ({ value: 'claude-opus-5-5' }))
-  on('prompt.read', () => ({ value: { text: 'draft', cursor: 5 } }))
+  on('prompt.read', () => ({ value: { text: 'rough', cursor: 5 } }))
   on('prompt.fill', (_, e) => ((filled = e.text), { isFilled: true, text: e.text, cursor: e.text.length }))
   on('model.complete', () => ({ value: { isAnswered: true, text: 'better', usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } } }))
   const above = await $.ui.mount({ ...BAND, surface: 'vscode' })
