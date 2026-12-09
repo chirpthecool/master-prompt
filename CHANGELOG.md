@@ -16,6 +16,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
+- A **Master prompt budget** setting (`light`, `standard`, `deep`) for spending more on each rewrite, and pressing again on an unchanged rewrite now rewrites it one level up.
 - Drafts over 4,000 characters are turned away before any call is made, with a message asking for a shorter draft.
 
 ## [0.2.0] - 2026-12-09

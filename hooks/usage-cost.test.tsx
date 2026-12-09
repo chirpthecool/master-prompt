@@ -172,3 +172,45 @@ test('the limit counts characters, not UTF-16 units: 4,000 emoji pass', async ($
   expect(seen.calls).toBe(1)
   await ui.unmount()
 })
+
+// Spending more: a budget setting, and a repeat press on the mod's own rewrite going one level up.
+const budgetRig = (on: On) => {
+  let box = DRAFT
+  const calls: { model: string; maxTokens?: number; effort?: string }[] = []
+  const toasts: string[] = []
+  on('session.usage', () => ({ value: { context: { percent: 1 }, rateLimits: [] } as never }))
+  on('prompt.read', () => ({ value: { text: box, cursor: box.length } }))
+  on('prompt.fill', (_, e) => ((box = e.text), { isFilled: true, text: e.text, cursor: e.text.length }))
+  on('ui.toast', (_, e) => (toasts.push(JSON.stringify(e)), { value: undefined }))
+  on('model.complete', (_, e) => (calls.push({ model: e.model, maxTokens: e.maxTokens, effort: e.effort }), { value: { isAnswered: true, text: `Rewrite ${calls.length}`, usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } } }))
+  on('ui.render', ($, e) => { const { Box } = $.ui.resolve(e); return <Box /> })
+  return { calls, toasts, type: (t: string) => { box = t } }
+}
+
+test('pressing again on the unchanged rewrite steps up: light, standard, deep, then stays deep', async ($, on) => {
+  const r = budgetRig(on)
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  for (let i = 0; i < 4; i++) await ui.press({ key: 'master' })
+  expect(r.calls.map(c => `${c.model}/${c.effort}/${c.maxTokens}`)).toEqual(['sonnet/low/2048', 'sonnet/medium/4096', 'opus/high/8192', 'opus/high/8192'])
+  expect(r.toasts.some(t => t.includes('more effort'))).toBe(true)
+  await ui.unmount()
+})
+
+test('a fresh or edited draft starts again at the set budget', async ($, on) => {
+  const r = budgetRig(on)
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  r.type('a new draft')
+  await ui.press({ key: 'master' })
+  expect(r.calls.map(c => c.effort)).toEqual(['low', 'low'])
+  await ui.unmount()
+})
+
+test('the budget setting picks the first press level and the draft limit', { options: { budget: 'deep' } }, async ($, on) => {
+  const r = budgetRig(on)
+  r.type('a'.repeat(16000))
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  expect(r.calls.map(c => `${c.model}/${c.effort}/${c.maxTokens}`)).toEqual(['opus/high/8192'])
+  await ui.unmount()
+})

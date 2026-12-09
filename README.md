@@ -62,7 +62,7 @@ Type a rough draft, press the button, and the draft is replaced by a rewrite tha
 2. Press Master prompt (✦ in the Desktop app).
 3. Read the rewrite, edit it, and send it.
 
-Drafts can be up to 4,000 characters. If you keep typing while it works, your text wins and the rewrite is dropped. If the call fails, a message says why and your draft stays as it was.
+If you keep typing while it works, your text wins and the rewrite is dropped. If the call fails, a message says why and your draft stays as it was.
 
 ### Usage figures
 
@@ -84,6 +84,20 @@ A figure is in your theme's text colour below 50%, its blue from 50% and Claude 
 | Terminal | Hint line under the prompt | Button on the same line |
 | VS Code | Not shown; VS Code's sidebar already has usage | Small button above the message box |
 
+### Spending more on a rewrite
+
+Press Master prompt again while the box still holds its rewrite, unchanged, and it rewrites that text one level up. Once you edit the text or type a new draft, the next press starts back at your budget.
+
+To start higher every time, change the **Master prompt budget** setting. Claude Code asks for it when you install the mod, and it's also in the config menu.
+
+| Budget | Model and effort | Reply cap | Longest draft |
+|---|---|---|---|
+| `light` (default) | `sonnet`, low | 2,048 tokens | 4,000 characters |
+| `standard` | `sonnet`, medium | 4,096 tokens | 8,000 characters |
+| `deep` | `opus`, high | 8,192 tokens | 16,000 characters |
+
+Higher levels cost more per press. A draft over the limit is turned away before any call, and a rewrite that runs into the reply cap is dropped so your draft stays.
+
 ## Building from source
 
 There's nothing to build: Claude Code runs the TypeScript in [`hooks/`](hooks) directly. To try a change, start Claude Code with the folder as a plugin directory:
@@ -104,7 +118,7 @@ claude plugin test .
 <details>
 <summary><b>Does Master prompt use my usage?</b></summary>
 
-Each press makes one call to `sonnet` at low effort, with the reply capped at 2,048 tokens, and it counts toward your usage like any request. The figures and the cache timer read numbers Claude Code already has and never call a model. To rewrite with your session's model instead, change `REWRITE_MODEL` in `hooks/register.tsx`.
+Each press makes one call, which counts toward your usage like any request. By default it's `sonnet` at low effort with the reply capped at 2,048 tokens. The figures and the cache timer read numbers Claude Code already has and never call a model.
 
 </details>
 
