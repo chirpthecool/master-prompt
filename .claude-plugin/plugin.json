@@ -1,6 +1,6 @@
 {
   "name": "master-prompt",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Master prompt rewrites your draft into a clearer prompt, and shows your usage limits and prompt-cache timer next to the prompt",
   "types": "./types/index.d.ts",
   "author": {
