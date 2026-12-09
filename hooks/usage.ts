@@ -1,13 +1,13 @@
-import { mix, theme } from './theme'
+import { theme } from './theme'
 
 const U = theme.usage
 
 // How one usage-limit figure is shown; `alt` is what a screen reader hears.
 export type UsageStyle = { text: string; color: string; bold: boolean; alt: string }
 
-// White at 0%, the circle icon's blue by half, Claude orange near the limit.
-export const usageColor = (pct: number) =>
-  pct <= 50 ? mix(U.empty, U.half, pct / 50) : pct < 90 ? mix(U.half, U.full, (pct - 50) / 40) : U.full
+// The old gradient's stops as theme colours, which follow light and dark: the
+// app's text colour below half, its blue from half, Claude orange near the limit.
+export const usageColor = (pct: number) => (pct < 50 ? U.low : pct < 90 ? U.mid : U.high)
 
 // "2h 14m", "3d 4h", "45m", "<1m": time left until a window resets.
 export const untilReset = (ms: number) => {
@@ -25,7 +25,7 @@ export const usageStyle = (name: string, pct: number | undefined, resetsAt?: num
   const v = Math.max(0, Math.round(pct))
   if (v >= 100 && resetsAt !== undefined && Number.isFinite(resetsAt)) {
     const left = untilReset(resetsAt - at)
-    return { text: `↻ ${left}`, color: U.full, bold: true, alt: `${name} limit reached, resets in ${left}` }
+    return { text: `↻ ${left}`, color: U.high, bold: true, alt: `${name} limit reached, resets in ${left}` }
   }
   return { text: `${v}%`, color: usageColor(v), bold: v >= 100, alt: `${name} ${v}% used${v >= 100 ? ', limit reached' : ''}` }
 }

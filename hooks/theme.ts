@@ -8,31 +8,28 @@ export const theme = {
     chipActive: '#424242', // estimated: one step darker than chip
     text: '#cccccc', // toolbar labels, pill text
     textMuted: '#929292', // "Low" in the pill
-    icon: '#969696', // "/" and "Auto" glyphs
     accent: '#865a51', // send button
     accentHover: '#9c6a5f', // estimated: accent lifted ~10%
-    accentSoft: '#815850', // expired-cache clock tint
     accentText: '#e9cfc8', // estimated: readable on accent, 7:1 on chip
-    ringTrack: '#5a5a5a', // estimated: between chip and divider
   },
-  // The usage gradient: the figure's colour as a window fills.
+  // Colours drawn straight on the app's background are theme keys: a mod cannot
+  // tell light from dark, and no fixed colour reads at 4.5:1 on both.
   usage: {
-    empty: '#ffffff', // 0%
-    half: '#257ddf', // 50%: the Desktop footer's circle icon, sampled
-    full: '#d97757', // 90% and up: Claude orange
-    missing: '#929292', // no figure: muted, as the pills' unit
+    low: 'text', // under 50%
+    mid: 'suggestion', // 50% to 89%: the theme's blue
+    high: 'claude', // 90% and up: Claude orange
+    missing: 'inactive', // no figure
   },
+  // The cache clock and the figures' labels.
+  label: 'inactive',
+  value: 'text',
+  cold: 'claude',
   // Desktop's Master prompt beside the message box, in character cells. Calibrated
   // from two screenshots: 1.65 rows moved it 26px (~15.8px a row) and 1.375 columns
   // 10px (~7.3px a column). Its cell stands 11px right of the box, as it should.
   beside: {
     lift: 2.09, // 33px: the pill's centre level with the box's centre
     gap: 0, // the cell's own 11px gap from the box is right
-  },
-  size: {
-    icon: 12, // px: toolbar glyphs are ~12px in the reference
-    ring: 12,
-    ringStroke: 2,
   },
   motion: {
     hoverMs: 160, // within 120–250ms
