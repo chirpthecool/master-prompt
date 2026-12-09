@@ -52,6 +52,9 @@ function nativeMaster($: EngineInterface, Button: BarElements['Button'], busy: b
 // Rewriting a prompt is light work: a mid-size model at low effort, not the session's
 // (often Opus). One constant to change if you want the session's model back.
 const REWRITE_MODEL = 'sonnet'
+// The reply's token cap. The result carries no stop reason, so a reply that used all
+// of it is taken as cut off.
+const MAX_TOKENS = 2048
 // Taken before any await, so a double press can never start a second call.
 let inFlight = false
 
@@ -73,8 +76,10 @@ async function rewrite($: EngineInterface) {
   }
   await update($, isRewriting, () => true)
   try {
-    const r = await $.model.complete({ model: REWRITE_MODEL, prompt: MASTER + text, maxTokens: 2048, effort: 'low', thinking: false })
-    if (r.isAnswered && r.text.trim()) {
+    const r = await $.model.complete({ model: REWRITE_MODEL, prompt: MASTER + text, maxTokens: MAX_TOKENS, effort: 'low', thinking: false })
+    if (r.isAnswered && r.text.trim() && r.usage.output_tokens >= MAX_TOKENS) {
+      $.ui.toast('The rewrite was too long and got cut off, so your draft was kept; try a shorter draft')
+    } else if (r.isAnswered && r.text.trim()) {
       // Typed into the box while the model worked: keep that, never overwrite it.
       if ((await $.prompt.read()).text !== text) {
         $.ui.toast('Your draft changed during the rewrite, so it was kept; press Master prompt again to rewrite it')
