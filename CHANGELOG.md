@@ -8,6 +8,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Presented as a lightweight prompt enhancer. Messages, the settings text and the docs say "prompt" and "enhanced prompt" instead of "draft" and "rewrite". Master prompt works the same way.
 
+### Fixed
+
+- VS Code shows its original row above the message box again: context, 5-hour and 7-day figures, the prompt cache and the Master prompt button on the right.
+
 ## [0.3.0] - 2026-12-09
 
 ### Changed

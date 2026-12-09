@@ -119,7 +119,9 @@ async function rewrite($: EngineInterface) {
 
 // Per site: whether to draw Master prompt (custom-drawn where a Client draws, else the
 // host's own Button), and `plain` where the host draws text alone (Desktop's footer).
-type BarOptions = { button: 'drawn' | 'none'; plain?: boolean }
+// `full` is VS Code's original band above the box: the context ring too, the cache's
+// "cache" label, and the button last, on the right.
+type BarOptions = { button: 'drawn' | 'native' | 'none'; plain?: boolean; full?: boolean }
 
 // One drawing for both sites under the prompt: Desktop's footer and the terminal's
 // (and phones') hint line. `tail` is what the engine drew there, kept.
@@ -133,10 +135,11 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
   const Client = opts.button === 'drawn' && 'Client' in ui ? ui.Client : undefined
 
   // Each figure sits on the app's own background, so every colour is a theme key.
-  const pill = (key: string, icon: unknown, value: string) => (
+  const pill = (key: string, icon: unknown, value: string, unit?: string) => (
     <Box key={key} flexDirection="row" alignItems="center" gap={1} paddingX={1}>
       {icon as never}
       <Text size="caption" color={theme.value}>{value}</Text>
+      {unit === undefined ? null : <Text size="caption" color={theme.label}>{unit}</Text>}
     </Box>
   )
   // Value coloured by how near the limit it is; unit muted, as the composer's pills.
@@ -156,22 +159,27 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
   const clock = minutes > 0 ? theme.label : theme.cold
   const cacheLabel = minutes > 0 ? `${minutes}m` : 'cold'
 
+  const button = opts.button === 'none' ? null : Client ? (
+    <Client key="master" module="./master-button.tsx" props={{ busy, compact }} />
+  ) : (
+    nativeMaster($, Button, busy)
+  )
   return (
     // Narrow panels wrap the row; the terminal's one-row line is cut at its edge instead.
     <Box flexDirection="row" alignItems="center" gap={1} flexWrap={compact ? 'nowrap' : 'wrap'}>
-      {opts.button === 'none' ? null : Client ? (
-        <Client key="master" module="./master-button.tsx" props={{ busy, compact }} />
-      ) : (
-        nativeMaster($, Button, busy)
-      )}
+      {opts.full ? null : button}
+      {opts.full ? ring('ctx', g.context, undefined) : null}
       {ring('5h', g.fiveHour, g.fiveHourResetsAt)}
       {ring('7d', g.sevenDay, g.sevenDayResetsAt)}
       {pill(
         'cache',
         <Text color={clock}>◷</Text>,
         cacheLabel,
+        opts.full ? 'cache' : undefined,
       )}
       {tail === undefined ? null : <Box key="hint">{tail as never}</Box>}
+      {opts.full ? <Box key="gap" flexGrow={1} /> : null}
+      {opts.full ? button : null}
     </Box>
   )
 }
@@ -237,10 +245,10 @@ export const register: Register = (on, options) => {
     return drawBar($, $.ui.resolve(e) as BarElements, e.surface, hint, { button: 'drawn' })
   })
 
-  // VS Code: Master prompt alone, a small button directly above the message box.
+  // VS Code: its original band above the message box: figures, cache, Master prompt.
+  // VS Code draws a Client empty, so the button is VS Code's own.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.surface !== 'vscode' || e.props.hasSurvey) return next(e)
-    const { Box, Button } = $.ui.resolve(e)
-    return <Box flexDirection="row">{nativeMaster($, Button, await read($, isRewriting))}</Box>
+    return drawBar($, $.ui.resolve(e) as BarElements, e.surface, undefined, { button: 'native', full: true })
   })
 }
