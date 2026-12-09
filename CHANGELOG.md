@@ -10,6 +10,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Usage figures, labels and the cache timer now use your theme's colours, so they stay readable in light themes. Figures change colour in steps (text colour, blue from 50%, orange from 90%) instead of a smooth blend.
 - The terminal's usage figures no longer sit on fixed dark grey chips, and phones show the ring and clock as text glyphs.
 
+### Fixed
+
+- A rewrite cut off at the 2,048-token reply cap no longer replaces your draft. Your draft is kept and a message says the rewrite was too long.
+
 ## [0.2.0] - 2026-12-09
 
 ### Fixed

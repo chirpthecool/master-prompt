@@ -96,3 +96,42 @@ test('edits made while a rewrite runs are never overwritten', async ($, on) => {
   expect(toasts.some(t => t.includes('changed'))).toBe(true)
   await ui.unmount()
 })
+
+// A reply that used the whole token cap was cut off: it must never replace the draft.
+const capRig = (on: On, outputTokens: number, draft = DRAFT) => {
+  const seen = { fills: 0, toasts: [] as string[], prompt: '' }
+  on('session.usage', () => ({ value: { context: { percent: 1 }, rateLimits: [] } as never }))
+  on('prompt.read', () => ({ value: { text: draft, cursor: draft.length } }))
+  on('prompt.fill', (_, e) => (seen.fills++, { isFilled: true, text: e.text, cursor: e.text.length }))
+  on('ui.toast', (_, e) => (seen.toasts.push(JSON.stringify(e)), { value: undefined }))
+  on('model.complete', (_, e) => ((seen.prompt = e.prompt), { value: { isAnswered: true, text: 'Rewritten, but cut', usage: { input_tokens: 1, output_tokens: outputTokens, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } } }))
+  on('ui.render', ($, e) => { const { Box } = $.ui.resolve(e); return <Box /> })
+  return seen
+}
+
+test('a reply cut off at the token cap keeps the draft and says why', async ($, on) => {
+  const seen = capRig(on, 2048)
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  expect(seen.fills).toBe(0)
+  expect(seen.toasts.some(t => t.includes('too long'))).toBe(true)
+  await ui.unmount()
+})
+
+test('a reply one token under the cap is used', async ($, on) => {
+  const seen = capRig(on, 2047)
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  expect(seen.fills).toBe(1)
+  await ui.unmount()
+})
+
+test('a non-ASCII draft reaches the model whole', async ($, on) => {
+  const draft = 'arregla el error de sesión 🔒 — ログアウトされる'
+  const seen = capRig(on, 10, draft)
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  expect(seen.prompt.endsWith(draft)).toBe(true)
+  expect(seen.fills).toBe(1)
+  await ui.unmount()
+})
