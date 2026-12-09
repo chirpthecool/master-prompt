@@ -1,0 +1,5 @@
+{
+  "name": "prompt-gauges",
+  "owner": { "name": "Chirp" },
+  "plugins": [{ "name": "prompt-gauges", "source": "./" }]
+}
