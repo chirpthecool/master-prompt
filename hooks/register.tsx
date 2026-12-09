@@ -90,6 +90,11 @@ async function rewrite($: EngineInterface) {
   try {
     const r = await $.model.complete({ model: REWRITE_MODEL, prompt: MASTER + text, maxTokens: 2048, effort: 'low', thinking: false })
     if (r.isAnswered && r.text.trim()) {
+      // Typed into the box while the model worked: keep that, never overwrite it.
+      if ((await $.prompt.read()).text !== text) {
+        $.ui.toast('Your draft changed during the rewrite, so it was kept; press Master prompt again to rewrite it')
+        return
+      }
       await $.prompt.fill({ text: r.text.trim(), mode: 'replace' })
     } else {
       $.ui.toast(`Master prompt failed (${r.isAnswered ? 'empty reply' : r.reason}); your draft is unchanged`)

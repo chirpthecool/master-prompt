@@ -75,3 +75,24 @@ test('a call that throws is reported, the draft kept, and the button usable agai
   expect(tries).toBe(2)
   await ui.unmount()
 })
+
+test('edits made while a rewrite runs are never overwritten', async ($, on) => {
+  let box = DRAFT
+  const toasts: string[] = []
+  let fills = 0
+  on('session.usage', () => ({ value: { context: { percent: 1 }, rateLimits: [] } as never }))
+  on('prompt.read', () => ({ value: { text: box, cursor: box.length } }))
+  on('prompt.fill', (_, e) => (fills++, (box = e.text), { isFilled: true, text: e.text, cursor: e.text.length }))
+  on('ui.toast', (_, e) => (toasts.push(JSON.stringify(e)), { value: undefined }))
+  on('model.complete', async () => {
+    box = DRAFT + ' and add tests' // the person keeps typing while the model works
+    return { value: { isAnswered: true, text: 'Rewritten.', usage: { input_tokens: 1, output_tokens: 1, cache_creation_input_tokens: 0, cache_read_input_tokens: 0 } } }
+  })
+  on('ui.render', ($, e) => { const { Box } = $.ui.resolve(e); return <Box /> })
+  const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
+  await ui.press({ key: 'master' })
+  expect(fills).toBe(0)
+  expect(box).toBe(DRAFT + ' and add tests')
+  expect(toasts.some(t => t.includes('changed'))).toBe(true)
+  await ui.unmount()
+})
