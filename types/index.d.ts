@@ -10,8 +10,14 @@ export type Gauges = {
   cacheTtl?: '5m' | '1h'
 }
 
+// The last enhancement: what the box held before it, and what it put there.
+export interface Undo {
+  original: string
+  enhanced: string
+}
+
 declare module 'claude-code' {
   interface PluginState {
-    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean }
+    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean; undo: Undo | null }
   }
 }
