@@ -482,21 +482,15 @@ const pillSurface = (flags: { isMotionReduced?: boolean } = {}) => {
   const b = fakeSurface(flags)
   type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] }
   const draw = (busy: boolean) => MasterButton({ busy, pill: true }, b.surface as never) as unknown as Node
-  const content = (n: Node) => n.children[1] as Node
-  const letters = (n: Node) => ((content(n).children[1] as Node).children as Node[])
-  const glyphOf = (n: Node) => content(n).children[0] as Node
-  const chipOf = (n: Node) => n.children[0] as Node
-  return { ...b, draw, letters, glyphOf, chipOf }
+  const letters = (n: Node) => ((n.children[1] as Node).children as Node[])
+  const glyphOf = (n: Node) => n.children[0] as Node
+  return { ...b, draw, letters, glyphOf }
 }
 
 test('pill: one row, the ✦ a caption glyph like the letters, then "Master prompt" one letter a colour, every one readable', () => {
   const b = pillSurface()
   const n = b.draw(false)
-  expect(n.props.borderStyle).toBeUndefined() // a border in the flow would cost a row above and below
-  // Rounded ends: the chip is a round-bordered layer spanning the row, under the content.
-  expect(b.chipOf(n).props).toMatchObject({ position: 'absolute', top: 0, bottom: 0, left: 0, right: 0, borderStyle: 'round', backgroundColor: theme.pill.chip, borderColor: theme.pill.chip })
-  expect(b.chipOf(n).children ?? []).toEqual([])
-  expect(n.children[1]).toMatchObject({ props: { position: 'relative' } }) // positioned after it: painted on top
+  expect(n.props.borderStyle).toBeUndefined() // a border would cost a row above and below
   expect(b.glyphOf(n).type).toBe('Text') // no padded tile Box round it
   expect(b.glyphOf(n).children[0]).toBe('✦')
   expect(b.glyphOf(n).props).toMatchObject({ size: 'caption', color: theme.pill.glyph })

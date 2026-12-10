@@ -90,16 +90,12 @@ const MasterButton: ClientModule<Props, State> = (props, surface) => {
     const letters = [...label].map((ch, i) => (
       <Text size="caption" weight="medium" color={mix(hsl(i * P.step - hue, P.s, P.l), C.textMuted, ld)}>{ch}</Text>
     ))
-    // No tile, and no border in the flow (it costs a row above and below): the chip is a
-    // rounded layer spanning the row, as the cache outline is, with the content positioned
-    // after it so it paints on top. The ✦ is a caption glyph like the letters.
+    // No border and no tile: a border costs a row above and below, and the tile drew as a
+    // wide padded block at body size; the ✦ is a caption glyph like the letters.
     return (
-      <Box position="relative" flexDirection="row">
-        <Box position="absolute" top={0} bottom={0} left={0} right={0} backgroundColor={chip} borderStyle="round" borderColor={chip} />
-        <Box position="relative" paddingX={1} flexDirection="row" alignItems="center" gap={1}>
-          <Text size="caption" color={mix(P.glyph, C.textMuted, ld)}>{glyph}</Text>
-          <Box flexDirection="row">{letters}</Box>
-        </Box>
+      <Box backgroundColor={chip} paddingX={1} flexDirection="row" alignItems="center" gap={1}>
+        <Text size="caption" color={mix(P.glyph, C.textMuted, ld)}>{glyph}</Text>
+        <Box flexDirection="row">{letters}</Box>
       </Box>
     )
   }
