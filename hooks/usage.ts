@@ -7,7 +7,8 @@ export type UsageStyle = { text: string; color: string; bold: boolean; alt: stri
 
 // The old gradient's stops as theme colours, which follow light and dark: the
 // app's text colour below half, its blue from half, Claude orange near the limit.
-export const usageColor = (pct: number) => (pct < 50 ? U.low : pct < 90 ? U.mid : U.high)
+export const usageLevel = (pct: number): 'low' | 'mid' | 'high' => (pct < 50 ? 'low' : pct < 90 ? 'mid' : 'high')
+export const usageColor = (pct: number) => U[usageLevel(pct)]
 
 // "2h 14m", "3d 4h", "45m", "<1m": time left until a window resets.
 export const untilReset = (ms: number) => {

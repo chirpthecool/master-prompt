@@ -5,7 +5,7 @@ import type { Elements, EngineInterface, Register, RenderSurface, SessionUsage }
 import type { Gauges } from '../types'
 
 import { theme } from './theme'
-import { usageStyle } from './usage'
+import { usageLevel, usageStyle } from './usage'
 
 const C = theme.color
 
@@ -34,11 +34,23 @@ export const toGauges = (u: Pick<SessionUsage, 'context' | 'rateLimits' | 'promp
   fiveHourResetsAt: resetsAt(u.rateLimits.find(r => r.kind === 'five_hour')?.resetsAt),
   sevenDayResetsAt: resetsAt(u.rateLimits.find(r => r.kind === 'seven_day')?.resetsAt),
   cacheExpiresAt: u.promptCache?.isWarm ? u.promptCache.expiresAt : undefined,
+  cacheTtl: u.promptCache?.ttl,
 })
 
 // Minutes the prompt cache stays warm, rounded up; 0 when cold.
 export const cacheMinutes = (expiresAt: number | undefined, at: number) =>
   Math.max(0, Math.ceil(((expiresAt ?? 0) - at) / 60_000))
+
+// Desktop's bar ring: a grey track and an arc for `fraction` of the circle, from the top.
+export const ringSvg = (fraction: number, color: string) => {
+  const T = theme.top
+  const d = T.ring, w = T.ringStroke, r = (d - w) / 2, c = 2 * Math.PI * r, m = d / 2
+  const dash = Math.max(0, Math.min(1, fraction)) * c
+  const track = `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${T.track}" stroke-opacity="${T.trackOpacity}" stroke-width="${w}"/>`
+  // No arc at all when empty: a round cap would still draw a dot.
+  const arc = dash <= 0 ? '' : `<circle cx="${m}" cy="${m}" r="${r}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-dasharray="${dash} ${c}" transform="rotate(-90 ${m} ${m})"/>`
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${d}" height="${d}" viewBox="0 0 ${d} ${d}">${track}${arc}</svg>`
+}
 
 // A quarter-step circle glyph for the ring: text, so it takes the theme's colours.
 const glyph = (pct: number) => ['○', '◔', '◑', '◕', '●'][Math.min(4, Math.max(0, Math.round(pct / 25)))]
@@ -176,6 +188,45 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
   )
 }
 
+// Desktop's bar above the prompt box, after the reference video: a ring and figure for
+// context, 5h and 7d, the prompt cache outlined in orange, then the Master prompt pill.
+// A blue outline shows while the pointer is over it. Its own colours are theme keys.
+async function drawTopBar($: EngineInterface, ui: Elements['desktop']) {
+  const g = await read($, gauges)
+  const at = await read($, now)
+  const busy = await read($, isRewriting)
+  const { Box, Text, Svg, Client } = ui
+  const T = theme.top
+  const figure = (label: string, pct: number | undefined, resets: number | undefined) => {
+    const st = usageStyle(label, pct, resets, at)
+    const known = pct !== undefined && Number.isFinite(pct)
+    return (
+      <Box key={label} flexDirection="row" alignItems="center" gap={1} paddingX={1}>
+        <Svg source={ringSvg(known ? pct / 100 : 0, known ? T.arc[usageLevel(pct)] : T.track)} alt={st.alt} width={T.ring} height={T.ring} />
+        {/* The ring carries the level; the value stays in the text colour unless full or missing. */}
+        <Text size="caption" bold color={known && !st.bold ? theme.value : st.color}>{st.text}</Text>
+        <Text size="caption" color={theme.label}>{label}</Text>
+      </Box>
+    )
+  }
+  const minutes = cacheMinutes(g.cacheExpiresAt, at)
+  const ttl = g.cacheTtl === '5m' ? 5 : 60
+  return (
+    <Box key="bar" position="relative" flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
+      <Box position="absolute" top={0} left={0} width="100%" height="100%" borderStyle="round" borderColor={T.glow} display="none" hover={{ display: 'flex' }} />
+      {figure('context', g.context, undefined)}
+      {figure('5h', g.fiveHour, g.fiveHourResetsAt)}
+      {figure('7d', g.sevenDay, g.sevenDayResetsAt)}
+      <Box key="cache" flexDirection="row" alignItems="center" gap={1} paddingX={1} borderStyle="round" borderColor={theme.cold}>
+        <Svg source={ringSvg(minutes / ttl, T.cache)} alt={minutes > 0 ? `Prompt cache warm, ${minutes} minutes left` : 'Prompt cache cold'} width={T.ring} height={T.ring} />
+        <Text size="caption" bold color={theme.value}>{minutes > 0 ? `warm ${minutes}m` : 'cold'}</Text>
+        <Text size="caption" color={theme.label}>cache</Text>
+      </Box>
+      <Client key="master" module="./master-button.tsx" props={{ busy, pill: true }} />
+    </Box>
+  )
+}
+
 export const register: Register = (on, options) => {
   startLevel = Math.max(0, LEVELS.findIndex(l => l.name === options.budget))
   last = undefined
@@ -237,8 +288,10 @@ export const register: Register = (on, options) => {
     return drawBar($, $.ui.resolve(e) as BarElements, e.surface, hint, { button: 'drawn' })
   })
 
-  // VS Code: Master prompt alone, a small button directly above the message box.
+  // Desktop: the reference bar above the box. VS Code: Master prompt alone, a small
+  // button directly above the message box. Elsewhere, the engine's own.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
+    if (e.surface === 'desktop' && !e.props.hasSurvey) return drawTopBar($, $.ui.resolve(e) as Elements['desktop'])
     if (e.surface !== 'vscode' || e.props.hasSurvey) return next(e)
     const { Box, Button } = $.ui.resolve(e)
     return <Box flexDirection="row">{nativeMaster($, Button, await read($, isRewriting))}</Box>
