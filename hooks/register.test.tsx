@@ -586,6 +586,29 @@ test('pill: the rainbow travels left to right, smoothly', () => {
   expect(frames[6]!.join()).not.toBe(before.join()) // it moves
 })
 
+test('pill: the label runs round the wheel the rainbow way (red, orange, yellow...) and moves right', () => {
+  const b = pillSurface()
+  b.draw(false)
+  const hueOf = (hex: string) => {
+    const [r, g, bl] = rgb(hex).map(v => v / 255) as [number, number, number]
+    const mx = Math.max(r, g, bl), mn = Math.min(r, g, bl), d = mx - mn
+    const h = mx === r ? ((g - bl) / d) % 6 : mx === g ? (bl - r) / d + 2 : (r - g) / d + 4
+    return (h * 60 + 360) % 360
+  }
+  const at = () => b.letters(b.draw(false)).map(l => l.props.color as string)
+  const before = at()
+  for (let k = 0; k < 12; k++) {
+    if (k === 5 || k === 6) continue // either side of the space
+    const step = (hueOf(before[k + 1]!) - hueOf(before[k]!) + 360) % 360
+    expect(Math.abs(step - theme.pill.step) < 3).toBe(true) // forward round the wheel
+  }
+  // A letter step is 3 frames of hue: after 3 frames each letter wears its left neighbour's colour.
+  const perFrame = (360 * theme.motion.frameMs) / theme.motion.shimmerMs
+  b.tick(theme.pill.step / perFrame)
+  const after = at()
+  for (let k = 1; k < 13; k++) expect(dist(after[k]!, before[k - 1]!) <= 2).toBe(true)
+})
+
 test('pill: press posts once, loading keeps the size and greys the letters, reduced motion is still', () => {
   const b = pillSurface()
   const idle = b.draw(false)
