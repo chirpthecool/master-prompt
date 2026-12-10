@@ -11,7 +11,8 @@ const LABEL_WIDTH = 13 // "Master prompt"; "Rewriting…" is padded to it, so no
 
 // `compact`: the terminal's one-row hint line, so no border there.
 // `iconOnly`: the ✦ alone (Desktop, beside the message box), its shimmer a rainbow.
-type Props = { busy: boolean; compact?: boolean; iconOnly?: boolean }
+// `pill`: Desktop's bar above the box: ✦ on a tile, the label a rainbow wave.
+type Props = { busy: boolean; compact?: boolean; iconOnly?: boolean; pill?: boolean }
 type Ctl = { rest: boolean; busy: boolean }
 type State = { hover: number; press: number; load: number; phase: number; spin: number; ctl: Ctl }
 
@@ -83,6 +84,24 @@ const MasterButton: ClientModule<Props, State> = (props, surface) => {
   const glyph = busy ? (st.ctl.rest ? '…' : SPIN[st.spin]!) : '✦'
   const glyphColor = mix(idleGlyph, C.textMuted, ld)
   const label = (busy ? 'Rewriting…' : 'Master prompt').padEnd(LABEL_WIDTH, ' ')
+
+  if (props.pill) {
+    // One letter a Text, each a hue step behind the last, so the colours travel left to
+    // right as `hue` turns; still (but still coloured) when motion rests.
+    const P = theme.pill
+    const chip = mix(mix(mix(P.chip, P.chipHover, hov), P.chipActive, p), P.chip, ld)
+    const letters = [...label].map((ch, i) => (
+      <Text size="caption" weight="medium" color={mix(hsl(hue - i * P.step, P.s, P.l), C.textMuted, ld)}>{ch}</Text>
+    ))
+    return (
+      <Box backgroundColor={chip} borderStyle="round" borderColor={chip} paddingRight={1} flexDirection="row" alignItems="center" gap={1}>
+        <Box backgroundColor={P.tile} paddingX={1}>
+          <Text color={mix(P.glyph, C.textMuted, ld)}>{glyph}</Text>
+        </Box>
+        <Box flexDirection="row">{letters}</Box>
+      </Box>
+    )
+  }
 
   return (
     <Box {...(props.compact ? {} : { borderStyle: 'round', borderColor: edge })} backgroundColor={bg} paddingX={1} flexDirection="row" gap={1}>

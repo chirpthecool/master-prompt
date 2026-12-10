@@ -6,6 +6,8 @@ export type Gauges = {
   fiveHourResetsAt?: number
   sevenDayResetsAt?: number
   cacheExpiresAt?: number
+  // How long the cache lives after a request; absent when nothing is cached.
+  cacheTtl?: '5m' | '1h'
 }
 
 declare module 'claude-code' {

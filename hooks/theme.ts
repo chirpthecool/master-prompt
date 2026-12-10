@@ -37,6 +37,37 @@ export const theme = {
     frameMs: 40, // 25 fps eased steps for the hover and press blends
     shimmerMs: 2400, // one slow pass of the sparkle's soft gradient
   },
+  // Desktop's bar above the prompt box, after the reference video's frames (Img1 to
+  // Img4, pixel-sampled; they are ~512px video captures, so sizes are provisional).
+  // The SVG rings cannot take theme keys, so each arc colour is the sampled one, moved
+  // only as far as needed to reach 3:1 on both a white and the dark (#252523) page.
+  top: {
+    ring: 12, // px; provisional (a ring is about the text's height in Img3)
+    ringStroke: 2,
+    track: '#8c8c8c', // drawn at trackOpacity: the grey track under each arc
+    trackOpacity: 0.35,
+    arc: {
+      low: '#8c8c8c', // Img1's light arcs (≈#e8e8e8) are invisible on white: darkened
+      mid: '#6b8fc7', // Img3's 7d ring ≈#7898c8, darkened slightly for white
+      high: '#d97757', // Claude orange; Img3's cache ring ≈#f08858 reads 2.5:1 on white
+    },
+    cache: '#d97757', // the cache ring, as high
+    // Img4's blue glow round the bar (≈#3078f0), on hover only. The band above the box
+    // refuses `blur`, so it is a blue rounded outline instead; a theme key for light themes.
+    glow: 'suggestion',
+  },
+  // The bar's Master prompt pill, drawn inside its Client (its own background, so fixed
+  // colours are safe on any theme).
+  pill: {
+    chip: '#33312c', // Inferred: a step darker than the tile in Img3
+    chipHover: '#3d3a35', // estimated: one step lighter than chip
+    chipActive: '#2b2925', // estimated: one step darker than chip
+    tile: '#4b483d', // the ✦ tile in Img3, sampled
+    glyph: '#f08850', // the ✦ in Img3, sampled
+    s: 0.7, // label rainbow saturation; Img3's first letters ≈#e06060
+    l: 0.76, // lightness: every hue reads at 4.5:1 or more on chip (Img3 is darker, ~0.63)
+    step: 18, // hue degrees between letters: 13 letters span red to blue, as in Img4
+  },
   // The icon-only Master prompt's rainbow: the sparkle's shimmer, round the whole
   // hue wheel at the same pastel strength as the SHIMMER stops (one loop a shimmerMs).
   rainbow: {
