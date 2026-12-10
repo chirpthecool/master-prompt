@@ -86,12 +86,12 @@ const MasterButton: ClientModule<Props, State> = (props, surface) => {
   const label = (busy ? 'Rewriting…' : 'Master prompt').padEnd(LABEL_WIDTH, ' ')
 
   if (props.pill) {
-    // One letter a Text, each a hue step behind the last, so the colours travel left to
-    // right as `hue` turns; still (but still coloured) when motion rests.
+    // One letter a Text, each a hue step on from the last (red, orange, yellow, ... left to
+    // right); `hue` turning moves the colours rightward. Still, but coloured, at rest.
     const P = theme.pill
     const chip = mix(mix(mix(P.chip, P.chipHover, hov), P.chipActive, p), P.chip, ld)
     const letters = [...label].map((ch, i) => (
-      <Text size="caption" weight="medium" color={mix(hsl(hue - i * P.step, P.s, P.l), C.textMuted, ld)}>{ch}</Text>
+      <Text size="caption" weight="medium" color={mix(hsl(i * P.step - hue, P.s, P.l), C.textMuted, ld)}>{ch}</Text>
     ))
     return (
       <Box backgroundColor={chip} borderStyle="round" borderColor={chip} paddingRight={1} flexDirection="row" alignItems="center" gap={1}>
