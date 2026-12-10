@@ -3,16 +3,14 @@ import type { ClientModule } from 'claude-code'
 import { ease, hsl, mix, theme } from './theme'
 
 const C = theme.color
-const R = theme.rainbow
 const SPIN = ['⠋', '⠙', '⠹', '⠸', '⠼', '⠴', '⠦', '⠧', '⠇', '⠏']
 // The sparkle's shimmer: a soft warm loop around the accent, never saturated.
 const SHIMMER = [C.accentText, '#e6d3c2', '#d9d4e6', '#cfdde3', C.accentText] as const
 const LABEL_WIDTH = 13 // "Master prompt"; "Rewriting…" is padded to it, so nothing shifts
 
 // `compact`: the terminal's one-row hint line, so no border there.
-// `iconOnly`: the ✦ alone (Desktop, beside the message box), its shimmer a rainbow.
-// `pill`: Desktop's bar above the box: ✦ on a tile, the label a rainbow wave.
-type Props = { busy: boolean; compact?: boolean; iconOnly?: boolean; pill?: boolean }
+// `pill`: Desktop's bar above the box: ✦ and the label a rainbow wave, one row, no border.
+type Props = { busy: boolean; compact?: boolean; pill?: boolean }
 type Ctl = { rest: boolean; busy: boolean }
 type State = { hover: number; press: number; load: number; phase: number; spin: number; ctl: Ctl }
 
@@ -76,10 +74,9 @@ const MasterButton: ClientModule<Props, State> = (props, surface) => {
   // look (chip, grey border, muted spinner), so pressing flows straight into it.
   const hue = st.phase * 360
   const clay = mix(mix(C.accent, C.accentHover, hov), C.accent, p)
-  const idleEdge = props.iconOnly && !st.ctl.rest ? mix(clay, hsl(hue, R.s, R.edgeL), R.edgeMix) : clay
-  const idleGlyph = st.ctl.rest ? C.accentText : props.iconOnly ? hsl(hue, R.s, R.l) : shimmerAt(st.phase)
+  const idleGlyph = st.ctl.rest ? C.accentText : shimmerAt(st.phase)
   const bg = mix(mix(mix(C.chip, C.chipHover, hov), C.chipActive, p), C.chip, ld)
-  const edge = mix(idleEdge, C.border, ld)
+  const edge = mix(clay, C.border, ld)
   const fg = mix(mix(C.text, '#ffffff', hov * 0.35), C.textMuted, ld)
   const glyph = busy ? (st.ctl.rest ? '…' : SPIN[st.spin]!) : '✦'
   const glyphColor = mix(idleGlyph, C.textMuted, ld)
@@ -93,11 +90,11 @@ const MasterButton: ClientModule<Props, State> = (props, surface) => {
     const letters = [...label].map((ch, i) => (
       <Text size="caption" weight="medium" color={mix(hsl(i * P.step - hue, P.s, P.l), C.textMuted, ld)}>{ch}</Text>
     ))
+    // No border and no tile: a border costs a row above and below, and the tile drew as a
+    // wide padded block at body size; the ✦ is a caption glyph like the letters.
     return (
-      <Box backgroundColor={chip} borderStyle="round" borderColor={chip} paddingRight={1} flexDirection="row" alignItems="center" gap={1}>
-        <Box backgroundColor={P.tile} paddingX={1}>
-          <Text color={mix(P.glyph, C.textMuted, ld)}>{glyph}</Text>
-        </Box>
+      <Box backgroundColor={chip} paddingX={1} flexDirection="row" alignItems="center" gap={1}>
+        <Text size="caption" color={mix(P.glyph, C.textMuted, ld)}>{glyph}</Text>
         <Box flexDirection="row">{letters}</Box>
       </Box>
     )
@@ -106,7 +103,7 @@ const MasterButton: ClientModule<Props, State> = (props, surface) => {
   return (
     <Box {...(props.compact ? {} : { borderStyle: 'round', borderColor: edge })} backgroundColor={bg} paddingX={1} flexDirection="row" gap={1}>
       <Text color={glyphColor}>{glyph}</Text>
-      {props.iconOnly ? null : <Text size="caption" weight="medium" color={fg}>{label}</Text>}
+      <Text size="caption" weight="medium" color={fg}>{label}</Text>
     </Box>
   )
 }

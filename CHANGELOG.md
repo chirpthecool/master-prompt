@@ -6,9 +6,13 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
-- A bar above the message box in the Desktop app: context, 5h and 7d figures with rings, the prompt cache outlined in orange, a rainbow Master prompt button and **Compact**. A blue outline shows round it on hover. The footer figures and the ✦ beside the box are unchanged; the terminal and VS Code are unchanged.
+- A bar above the message box in the Desktop app: context, 5h and 7d figures with rings, the prompt cache outlined in orange, a rainbow Master prompt button and **Compact**. A blue outline shows round it on hover. The terminal and VS Code are unchanged.
 - **Compact** in the Desktop bar runs `/compact`'s compaction. It asks first ("Compact now?") and is greyed out while Claude works.
 - **Undo enhancement** in the Desktop bar puts back what the box held before the last enhancement, keeping any edits made since.
+
+### Removed
+
+- The Desktop footer's usage figures and the ✦ Master prompt button beside the message box. The bar above the box shows the same figures and holds the one Master prompt button.
 
 ### Changed
 

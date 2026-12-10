@@ -28,11 +28,17 @@ const HINT = {
   props: { isDraft: false, isWorking: false, hint: '? for shortcuts' },
 } as const
 
-// Desktop's footer, left of the model name.
+// Desktop's footer, left of the model name, and the cell beside the message box: the
+// app's own now, the bar above the box holding the figures and Master prompt.
 const FOOTER = {
   plugin: 'master-prompt',
   component: 'SessionMode',
   props: { modes: ['focus'] },
+} as const
+const BESIDE = {
+  plugin: 'master-prompt',
+  component: 'BesidePrompt',
+  props: { maxColumns: 12, floatRows: 4, floatColumns: 12, isWorking: false, view: {} },
 } as const
 
 const USAGE = {
@@ -45,7 +51,7 @@ const USAGE = {
   promptCache: { isWarm: true, expiresAt: 0, ttl: '1h' as const },
 }
 
-for (const surface of ['terminal', 'desktop'] as const) {
+for (const surface of ['terminal'] as const) {
   test(`gauges, cache and Master prompt on ${surface}`, async ($, on) => {
     engine(on)
     const clock = mock.clock(on, { now: 1_000_000 })
@@ -69,9 +75,7 @@ for (const surface of ['terminal', 'desktop'] as const) {
     })
 
     await $.session.start({ cwd: '/', surface, isInteractive: true })
-    // Desktop: the figures are in the footer. Its button sits beside the message box,
-    // a cell this kit cannot mount; the button is the same module the terminal mounts.
-    const figures = surface === 'desktop' ? await $.ui.mount({ ...FOOTER, surface }) : await $.ui.mount({ ...HINT, surface: 'terminal' })
+    const figures = await $.ui.mount({ ...HINT, surface })
     const ui = await $.ui.mount({ ...HINT, surface: 'terminal' })
 
     expect(await figures.find({ type: 'Text', text: /^ctx$/ })).toBeUndefined() // the ctx pill is gone
@@ -184,11 +188,11 @@ for (const surface of ['terminal', 'desktop'] as const) {
     expect((await above.find({ type: 'Client' } as never)) !== undefined).toBe(surface === 'desktop')
     await above.unmount()
 
-    const under = surface === 'desktop' ? await $.ui.mount({ ...FOOTER, surface }) : await $.ui.mount({ ...HINT, surface })
-    expect(await under.find({ type: 'Text', text: /^5h$/ })).toBeDefined()
-    // Desktop's footer holds the figures; its button sits beside the message box.
+    // Under the prompt: the terminal's figures and button; on desktop the engine's line alone.
+    const under = await $.ui.mount({ ...HINT, surface })
+    expect((await under.find({ type: 'Text', text: /^5h$/ })) !== undefined).toBe(surface !== 'desktop')
     expect((await under.find({ type: 'Client' } as never)) !== undefined).toBe(surface !== 'desktop')
-    expect(JSON.stringify(await under.find({ type: 'Box' } as never))).toContain(surface === 'desktop' ? 'focus' : '? for shortcuts')
+    expect(JSON.stringify(await under.find({ type: 'Box' } as never) ?? await under.find({ type: 'Text' }))).toContain('? for shortcuts')
     await under.unmount()
   })
 }
@@ -202,40 +206,19 @@ test('terminal hint line stays one row: no borders on pills or button', async ($
   await ui.unmount()
 })
 
-test("desktop: hint line left alone, figures in the footer", async ($, on) => {
+test("desktop: the footer and the cell beside the box are the app's own; one Master prompt, in the bar", async ($, on) => {
   engine(on)
   on('session.usage', () => ({ value: USAGE }))
-  const hint = await $.ui.mount({ ...HINT, surface: 'desktop' })
-  expect(await hint.find({ type: 'Client' } as never)).toBeUndefined()
-  await hint.unmount()
-
   const footer = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
-  expect(await footer.find({ type: 'Client' } as never)).toBeUndefined()
-  expect(await footer.find({ type: 'Text', text: /^5h$/ })).toBeDefined()
+  expect(await footer.find({ type: 'Text', text: /^(5h|7d|◷)$/ })).toBeUndefined()
+  expect((await footer.find({ type: 'Text', text: /focus/ })) !== undefined).toBe(true) // the app's mode label kept
   await footer.unmount()
-})
-
-test('desktop footer: figures and the clock only, short enough for its one line', async ($, on) => {
-  engine(on)
-  const clock = mock.clock(on, { now: 1_800_000_000_000 })
-  on('session.usage', () => ({ value: { ...USAGE, promptCache: { isWarm: true, expiresAt: clock.now() + 58 * 60_000, ttl: '1h' as const } } }))
-  on('session.start', (_, e) => ({ cwd: e.cwd }))
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
-  expect(await ui.find({ type: 'Button' } as never)).toBeUndefined()
-  expect(await ui.find({ type: 'Client' } as never)).toBeUndefined()
-  const texts: string[] = []
-  const walk = (n: { type?: string; text?: string; children?: unknown[] } | undefined) => {
-    if (!n || typeof n !== 'object') return
-    if (n.type === 'Text') texts.push((n.children ?? []).join(''))
-    else for (const c of n.children ?? []) walk(c as never)
-  }
-  const root = (await ui.find({ type: 'Box' } as never)) as never
-  walk(root)
-  const line = texts.filter(t => t !== 'focus').join(' ')
-  expect(line).toBe('42% 5h 92% 7d ◷ 58m')
-  expect(line.length <= 22).toBe(true) // the slot shows about 22 characters before "…"
-  await ui.unmount()
+  const beside = await $.ui.mount({ ...BESIDE, surface: 'desktop' })
+  expect(await beside.find({ type: 'Client' } as never)).toBeUndefined()
+  await beside.unmount()
+  const bar = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect(all((await bar.find({ type: 'Box' } as never)) as unknown as Found, 'Client').length).toBe(1)
+  await bar.unmount()
 })
 
 test('figures follow each pushed measurement, colour included, with no refresh', async ($, on) => {
@@ -244,8 +227,8 @@ test('figures follow each pushed measurement, colour included, with no refresh',
   on('session.usage', () => ({ value: USAGE }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
   on('session.measure', (_, e) => ({ changed: e.changed }))
-  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  const ui = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
+  await $.session.start({ cwd: '/', surface: 'terminal', isInteractive: true })
+  const ui = await $.ui.mount({ ...HINT, surface: 'terminal' })
   const fiveHour = async () => (await ui.find({ type: 'Text', text: /%$|^–$|^↻/ })) as { text: string; props: { color: string; bold?: boolean } } | undefined
 
   expect((await fiveHour())?.text).toBe('42%')
@@ -262,44 +245,6 @@ test('figures follow each pushed measurement, colour included, with no refresh',
   await $.session.measure({ context: USAGE.context, rateLimits: [], changed: ['rateLimits'] })
   expect((await fiveHour())?.text).toBe('–') // the window left: a dash, not a stale or blank figure
   await ui.unmount()
-})
-
-test('desktop footer: text only, the clock and its timer after the figures, no word "cache"', async ($, on) => {
-  engine(on)
-  on('session.usage', () => ({ value: USAGE }))
-  const ui = await $.ui.mount({ ...FOOTER, surface: 'desktop' })
-  expect(await ui.find({ type: 'Svg' } as never)).toBeUndefined()
-  expect(await ui.find({ type: 'Text', text: /^◷$/ })).toBeDefined()
-  expect(await ui.find({ type: 'Text', text: /^cache$/ })).toBeUndefined()
-  await ui.unmount()
-})
-
-test('icon-only Master prompt: just the ✦, the same outline, hover and press', async () => {
-  const el = (type: string) => type
-  const timers: (() => void)[] = []
-  let state: unknown
-  let pointer: (e: { type: string; button?: string }) => void = () => {}
-  const posts: unknown[] = []
-  const surface = {
-    elements: { Box: el('Box'), Text: el('Text') },
-    get state() { return state },
-    setState: (v: unknown) => { state = v },
-    every: (_ms: number, fn: () => void) => (timers.push(fn), () => {}),
-    onPointer: (fn: typeof pointer) => ((pointer = fn), () => {}),
-    onKey: () => () => {},
-    post: (d: unknown) => posts.push(d),
-  }
-  const draw = () => JSON.stringify(MasterButton({ busy: false, iconOnly: true }, surface as never))
-  const first = draw()
-  expect(first).toContain('✦')
-  expect(first).not.toContain('Master prompt')
-  expect(first).toContain('borderStyle')
-  pointer({ type: 'enter' })
-  for (let i = 0; i < 6; i++) timers.forEach(t => t())
-  expect(draw()).not.toBe(first) // hover eased the fill and outline in
-  pointer({ type: 'down', button: 'left' })
-  pointer({ type: 'up', button: 'left' })
-  expect(posts).toEqual([{ press: true }])
 })
 
 // A hand-driven Client surface: frames advance only when the test ticks them.
@@ -319,7 +264,7 @@ const fakeSurface = (flags: { isMotionReduced?: boolean } = {}) => {
     post: (d: unknown) => posts.push(d),
   }
   type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] }
-  const draw = (busy: boolean) => MasterButton({ busy, iconOnly: true }, surface as never) as unknown as Node
+  const draw = (busy: boolean) => MasterButton({ busy }, surface as never) as unknown as Node
   const tick = (n = 1) => { for (let i = 0; i < n; i++) timers.forEach(t => t()) }
   const glyph = (n: Node) => n.children[0] as Node
   return { surface, draw, tick, glyph, posts, pointer: (e: { type: string; button?: string }) => pointer(e) }
@@ -330,23 +275,6 @@ const shape = (n: unknown): unknown =>
     : n
 const rgb = (hex: string) => [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16))
 const dist = (a: string, b: string) => Math.max(...rgb(a).map((v, i) => Math.abs(v - rgb(b)[i]!)))
-
-test('icon-only: one pastel rainbow shimmer that moves a little each frame', () => {
-  const b = fakeSurface()
-  b.draw(false)
-  b.tick()
-  const seen = new Set<string>()
-  let prev = b.glyph(b.draw(false)).props.color as string
-  for (let i = 0; i < 60; i++) {
-    b.tick()
-    const c = b.glyph(b.draw(false)).props.color as string
-    expect(dist(prev, c) <= 16).toBe(true) // no frame jumps: smooth at 25fps
-    seen.add(c)
-    prev = c
-  }
-  expect(seen.size > 30).toBe(true) // it really moves round the wheel
-  for (const c of seen) expect(Math.min(...rgb(c)) > 150).toBe(true) // pastel, like the shimmer stops
-})
 
 test('press hands off to loading: same element, colours eased, then the loading look exactly', () => {
   const b = fakeSurface()
@@ -397,7 +325,7 @@ test('a rewrite that ends at once (done or failed) eases back with no stuck stat
   b.tick(5)
   const back = b.draw(false)
   expect(back.props.backgroundColor).toBe('#4a4a4a') // the idle chip again
-  expect(b.glyph(back).props.color).not.toBe('#929292') // the rainbow, not the muted grey
+  expect(b.glyph(back).props.color).not.toBe('#929292') // the shimmer, not the muted grey
 })
 
 test('reduced motion: no shimmer, no spinner, loading still plain to see', () => {
@@ -413,10 +341,10 @@ test('reduced motion: no shimmer, no spinner, loading still plain to see', () =>
   expect(loading.props.borderColor).toBe('#474747') // snaps: no motion to sit through
 })
 
-test('light theme: the footer and hint line draw no fixed colours on the app background', async ($, on) => {
+test('light theme: the hint line draws no fixed colours on the app background', async ($, on) => {
   engine(on)
   on('session.usage', () => ({ value: USAGE }))
-  for (const mount of [{ ...FOOTER, surface: 'desktop' as const }, { ...HINT, surface: 'terminal' as const }]) {
+  for (const mount of [{ ...HINT, surface: 'terminal' as const }]) {
     const ui = await $.ui.mount(mount)
     const tree = JSON.stringify(await ui.find({ type: 'Box' } as never))
     // Only the Master prompt Client draws its own background, so it may use fixed colours.
@@ -462,13 +390,21 @@ test('desktop bar: context, 5h, 7d, the cache, then the Master prompt pill, live
   expect((svgs[1]!.props.source as string).match(/<circle/g)?.length).toBe(2) // track and arc
   expect((await ui.find({ type: 'Text', text: /^92%$/ }))?.props.color).toBe('text')
 
-  // The cache item is outlined in orange; the bar outline shows only on hover.
+  // One row: no Box in the flow has a border (each costs a row above and below). The cache's
+  // orange outline and the hover outline are layers spanning their Box by offsets, not by
+  // a percentage size, so they take no room.
   const boxes = all(await root(), 'Box')
-  expect(boxes.find(b => b.props.key === 'cache')?.props.borderColor).toBe('claude')
+  expect(boxes.filter(b => b.props?.borderStyle !== undefined && b.props?.position !== 'absolute').length).toBe(0)
+  const cache = boxes.find(b => b.props.key === 'cache')!
+  const ring = cache.children!.find(c => c.type === 'Box')!
+  expect(ring.props).toMatchObject({ position: 'absolute', left: 0, right: 0, top: -theme.top.cacheOverhang, bottom: -theme.top.cacheOverhang, borderStyle: 'round', borderColor: 'claude' })
   const outline = boxes.find(b => b.props.display === 'none')!
-  expect(outline.props).toMatchObject({ position: 'absolute', borderStyle: 'round', borderColor: 'suggestion' })
+  expect(outline.props).toMatchObject({ position: 'absolute', left: 0, right: 0, top: -theme.top.glowOverhang, bottom: -theme.top.glowOverhang, borderStyle: 'round', borderColor: 'suggestion' })
+  for (const b of [ring, outline]) expect(b.props.width === undefined && b.props.height === undefined).toBe(true)
+  expect(theme.top.glowOverhang > theme.top.cacheOverhang).toBe(true) // the two never draw on one line
   expect(outline.hover).toEqual({ display: 'flex' }) // revealed while the pointer is over the keyed bar
-  expect(boxes[0]!.props.key).toBe('bar')
+  const bar = boxes.find(b => b.props?.key === 'bar')!
+  expect(bar.children!.includes(outline as never)).toBe(true) // the outline spans the keyed bar it lights in
 
   // Counts down, then cold with an empty ring.
   await clock.advance(50 * 60_000)
@@ -477,7 +413,7 @@ test('desktop bar: context, 5h, 7d, the cache, then the Master prompt pill, live
   expect((await ui.find({ type: 'Text', text: /^cold$/ })) !== undefined).toBe(true)
   expect((all(await root(), 'Svg')[3]!.props.source as string).match(/<circle/g)?.length).toBe(1)
 
-  // The pill enhances the prompt, as the button beside the box does.
+  // The pill enhances the prompt.
   await ui.post({ press: true }, { in: 'master' })
   expect(rough).toBe('Add a pricing section with three plans.')
   await ui.unmount()
@@ -547,16 +483,18 @@ const pillSurface = (flags: { isMotionReduced?: boolean } = {}) => {
   type Node = { type: string; props: Record<string, unknown>; children: (Node | string)[] }
   const draw = (busy: boolean) => MasterButton({ busy, pill: true }, b.surface as never) as unknown as Node
   const letters = (n: Node) => ((n.children[1] as Node).children as Node[])
-  const tileGlyph = (n: Node) => ((n.children[0] as Node).children[0] as Node)
-  return { ...b, draw, letters, tileGlyph }
+  const glyphOf = (n: Node) => n.children[0] as Node
+  return { ...b, draw, letters, glyphOf }
 }
 
-test('pill: ✦ on its tile, then "Master prompt" one letter a colour, every one readable', () => {
+test('pill: one row, the ✦ a caption glyph like the letters, then "Master prompt" one letter a colour, every one readable', () => {
   const b = pillSurface()
   const n = b.draw(false)
-  expect(b.tileGlyph(n).children[0]).toBe('✦')
-  expect(b.tileGlyph(n).props.color).toBe(theme.pill.glyph)
-  expect((n.children[0] as unknown as { props: { backgroundColor: string } }).props.backgroundColor).toBe(theme.pill.tile)
+  expect(n.props.borderStyle).toBeUndefined() // a border would cost a row above and below
+  expect(b.glyphOf(n).type).toBe('Text') // no padded tile Box round it
+  expect(b.glyphOf(n).children[0]).toBe('✦')
+  expect(b.glyphOf(n).props).toMatchObject({ size: 'caption', color: theme.pill.glyph })
+  expect(b.letters(n).every(l => l.props.size === 'caption')).toBe(true)
   expect(b.letters(n).map(l => l.children[0]).join('')).toBe('Master prompt')
   const lum = (hex: string) => {
     const [r, g, bl] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
@@ -620,7 +558,7 @@ test('pill: press posts once, loading keeps the size and greys the letters, redu
   b.tick(8)
   const loading = b.draw(true)
   expect(b.letters(loading).every(l => l.props.color === '#929292')).toBe(true)
-  expect(b.tileGlyph(loading).children[0]).not.toBe('✦') // the spinner
+  expect(b.glyphOf(loading).children[0]).not.toBe('✦') // the spinner
   b.pointer({ type: 'down', button: 'left' })
   b.pointer({ type: 'up', button: 'left' })
   expect(b.posts.length).toBe(1) // ignored while loading

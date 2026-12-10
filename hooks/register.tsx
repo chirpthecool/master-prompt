@@ -166,20 +166,16 @@ async function pressCompact($: EngineInterface) {
   }
 }
 
-// Per site: whether to draw Master prompt (custom-drawn where a Client draws, else the
-// host's own Button), and `plain` where the host draws text alone (Desktop's footer).
-type BarOptions = { button: 'drawn' | 'none'; plain?: boolean }
-
-// One drawing for both sites under the prompt: Desktop's footer and the terminal's
-// (and phones') hint line. `tail` is what the engine drew there, kept.
-async function drawBar($: EngineInterface, ui: BarElements, surface: string, tail: unknown, opts: BarOptions) {
+// The terminal's (and phones') hint line: Master prompt (custom-drawn where a Client
+// draws, else the host's own Button) and the figures. `tail` is what the engine drew there, kept.
+async function drawBar($: EngineInterface, ui: BarElements, surface: string, tail: unknown) {
   // The terminal's hint line is one row: no borders there.
   const compact = surface === 'terminal'
   const g = await read($, gauges)
   const at = await read($, now)
   const busy = await read($, isRewriting)
   const { Box, Text, Button } = ui
-  const Client = opts.button === 'drawn' && 'Client' in ui ? ui.Client : undefined
+  const Client = 'Client' in ui ? ui.Client : undefined
 
   // Each figure sits on the app's own background, so every colour is a theme key.
   const pill = (key: string, icon: unknown, value: string) => (
@@ -191,7 +187,7 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
   // Value coloured by how near the limit it is; unit muted, as the composer's pills.
   const ring = (name: string, pct: number | undefined, resets: number | undefined) => {
     const st = usageStyle(name, pct, resets, at)
-    const icon = pct === undefined || opts.plain ? null : <Text color={st.color}>{glyph(pct)}</Text>
+    const icon = pct === undefined ? null : <Text color={st.color}>{glyph(pct)}</Text>
     return (
       <Box key={name} flexDirection="row" alignItems="center" gap={1} paddingX={1}>
         {icon}
@@ -208,7 +204,7 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
   return (
     // Narrow panels wrap the row; the terminal's one-row line is cut at its edge instead.
     <Box flexDirection="row" alignItems="center" gap={1} flexWrap={compact ? 'nowrap' : 'wrap'}>
-      {opts.button === 'none' ? null : Client ? (
+      {Client ? (
         <Client key="master" module="./master-button.tsx" props={{ busy, compact }} />
       ) : (
         nativeMaster($, Button, busy)
@@ -229,6 +225,8 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
 // context, 5h and 7d, the prompt cache outlined in orange, the Master prompt pill (and
 // Undo after an enhancement), Compact.
 // A blue outline shows while the pointer is over it. Its own colours are theme keys.
+// Both outlines are layers spanning their Box by offsets: an in-flow border costs a whole
+// row above and below, and offsets (not a percentage size) are how the API spans a parent.
 async function drawTopBar($: EngineInterface, ui: Elements['desktop'], isWorking: boolean) {
   const g = await read($, gauges)
   const at = await read($, now)
@@ -253,11 +251,12 @@ async function drawTopBar($: EngineInterface, ui: Elements['desktop'], isWorking
   const ttl = g.cacheTtl === '5m' ? 5 : 60
   return (
     <Box key="bar" position="relative" flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
-      <Box position="absolute" top={0} left={0} width="100%" height="100%" borderStyle="round" borderColor={T.glow} display="none" hover={{ display: 'flex' }} />
+      <Box position="absolute" top={-T.glowOverhang} bottom={-T.glowOverhang} left={0} right={0} borderStyle="round" borderColor={T.glow} display="none" hover={{ display: 'flex' }} />
       {figure('context', g.context, undefined)}
       {figure('5h', g.fiveHour, g.fiveHourResetsAt)}
       {figure('7d', g.sevenDay, g.sevenDayResetsAt)}
-      <Box key="cache" flexDirection="row" alignItems="center" gap={1} paddingX={1} borderStyle="round" borderColor={theme.cold}>
+      <Box key="cache" position="relative" flexDirection="row" alignItems="center" gap={1} paddingX={1}>
+        <Box position="absolute" top={-T.cacheOverhang} bottom={-T.cacheOverhang} left={0} right={0} borderStyle="round" borderColor={theme.cold} />
         <Svg source={ringSvg(minutes / ttl, T.cache)} alt={minutes > 0 ? `Prompt cache warm, ${minutes} minutes left` : 'Prompt cache cold'} width={T.ring} height={T.ring} />
         <Text size="caption" bold color={theme.value}>{minutes > 0 ? `warm ${minutes}m` : 'cold'}</Text>
         <Text size="caption" color={theme.label}>cache</Text>
@@ -314,34 +313,11 @@ export const register: Register = (on, options) => {
     return {}
   })
 
-  // Desktop: the figures in the footer, left of the model name; its mode labels kept.
-  on('ui.render', { component: 'SessionMode' }, async ($, e, next) => {
-    if (e.surface !== 'desktop') return next(e)
-    const modes = await next(e)
-    // The footer is one ~22-character text line, cut with "…" past that: figures alone.
-    return drawBar($, $.ui.resolve(e) as BarElements, e.surface, modes, { button: 'none', plain: true })
-  })
-
-  // Desktop: Master prompt as the animated ✦ pill beside the message box.
-  on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
-    if (e.surface !== 'desktop') return next(e)
-    const ui = $.ui.resolve(e)
-    if (!('Client' in ui)) return next(e)
-    const { Box, Client } = ui
-    const busy = await read($, isRewriting)
-    // The cell stands on the footer row; floating lifts the pill level with the box.
-    return (
-      <Box position="absolute" bottom={theme.beside.lift} left={theme.beside.gap}>
-        <Client key="master" module="./master-button.tsx" props={{ busy, compact: false, iconOnly: true }} />
-      </Box>
-    )
-  })
-
   // Terminal and phones: the hint line under the prompt; the engine's hint kept.
   on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {
     if (e.surface === 'desktop') return next(e)
     const hint = await next(e)
-    return drawBar($, $.ui.resolve(e) as BarElements, e.surface, hint, { button: 'drawn' })
+    return drawBar($, $.ui.resolve(e) as BarElements, e.surface, hint)
   })
 
   // Desktop: the reference bar above the box. VS Code: Master prompt alone, a small
