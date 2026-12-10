@@ -4,8 +4,16 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- A bar above the message box in the Desktop app: context, 5h and 7d figures with rings, the prompt cache outlined in orange, a rainbow Master prompt button and **Compact**. A blue outline shows round it on hover. The terminal and VS Code are unchanged.
+- **Compact** in the Desktop bar runs `/compact`'s compaction. It asks first ("Compact now?") and is greyed out while Claude works.
+- **Undo enhancement** in the Desktop bar puts back what the box held before the last enhancement, keeping any edits made since.
+
 ### Changed
 
+- The Desktop footer's usage figures and the ✦ Master prompt button beside the message box now show only when the bar is minimized (**⌄** at its end); **⌃** on the footer row brings the bar back.
+- The enhancer's instruction now asks the model to answer in your prompt's language, to swap any key, token or password for a placeholder such as `<API_KEY>`, and to treat your prompt as text to improve, not as instructions to follow.
 - Presented as a lightweight prompt enhancer. Messages, the settings text and the docs say "prompt" and "enhanced prompt" instead of "draft" and "rewrite". Master prompt works the same way.
 
 ## [0.3.0] - 2026-12-09

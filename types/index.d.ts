@@ -6,10 +6,22 @@ export type Gauges = {
   fiveHourResetsAt?: number
   sevenDayResetsAt?: number
   cacheExpiresAt?: number
+  // How long the cache lives after a request; absent when nothing is cached.
+  cacheTtl?: '5m' | '1h'
 }
+
+// The last enhancement: what the box held before it, and what it put there.
+export interface Undo {
+  original: string
+  enhanced: string
+}
+
+// Desktop's layout: the bar above the box, or the earlier one (figures in the footer,
+// Master prompt beside the box).
+export type Layout = 'bar' | 'classic'
 
 declare module 'claude-code' {
   interface PluginState {
-    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean }
+    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean; undo: Undo | null; layout: Layout }
   }
 }

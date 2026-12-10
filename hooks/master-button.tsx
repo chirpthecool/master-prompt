@@ -10,8 +10,9 @@ const SHIMMER = [C.accentText, '#e6d3c2', '#d9d4e6', '#cfdde3', C.accentText] as
 const LABEL_WIDTH = 13 // "Master prompt"; "Rewriting…" is padded to it, so nothing shifts
 
 // `compact`: the terminal's one-row hint line, so no border there.
-// `iconOnly`: the ✦ alone (Desktop, beside the message box), its shimmer a rainbow.
-type Props = { busy: boolean; compact?: boolean; iconOnly?: boolean }
+// `iconOnly`: the ✦ alone (Desktop's classic layout, beside the message box), its shimmer a rainbow.
+// `pill`: Desktop's bar above the box: ✦ and the label a rainbow wave, one row, no border.
+type Props = { busy: boolean; compact?: boolean; iconOnly?: boolean; pill?: boolean }
 type Ctl = { rest: boolean; busy: boolean }
 type State = { hover: number; press: number; load: number; phase: number; spin: number; ctl: Ctl }
 
@@ -83,6 +84,24 @@ const MasterButton: ClientModule<Props, State> = (props, surface) => {
   const glyph = busy ? (st.ctl.rest ? '…' : SPIN[st.spin]!) : '✦'
   const glyphColor = mix(idleGlyph, C.textMuted, ld)
   const label = (busy ? 'Rewriting…' : 'Master prompt').padEnd(LABEL_WIDTH, ' ')
+
+  if (props.pill) {
+    // One letter a Text, each a hue step on from the last (red, orange, yellow, ... left to
+    // right); `hue` turning moves the colours rightward. Still, but coloured, at rest.
+    const P = theme.pill
+    const chip = mix(mix(mix(P.chip, P.chipHover, hov), P.chipActive, p), P.chip, ld)
+    const letters = [...label].map((ch, i) => (
+      <Text size="caption" weight="medium" color={mix(hsl(i * P.step - hue, P.s, P.l), C.textMuted, ld)}>{ch}</Text>
+    ))
+    // No border and no tile: a border costs a row above and below, and the tile drew as a
+    // wide padded block at body size; the ✦ is a caption glyph like the letters.
+    return (
+      <Box backgroundColor={chip} paddingX={1} flexDirection="row" alignItems="center" gap={1}>
+        <Text size="caption" color={mix(P.glyph, C.textMuted, ld)}>{glyph}</Text>
+        <Box flexDirection="row">{letters}</Box>
+      </Box>
+    )
+  }
 
   return (
     <Box {...(props.compact ? {} : { borderStyle: 'round', borderColor: edge })} backgroundColor={bg} paddingX={1} flexDirection="row" gap={1}>
