@@ -611,7 +611,7 @@ test('pill: press posts once, loading keeps the size and greys the letters, redu
 
 // Compact, in the desktop bar: asks first, then compacts once.
 const COMPACTED = { messages: [{ role: 'user', text: 'Summary of the conversation so far.', toolUses: [] }] }
-const compactRig = (on: Parameters<Parameters<typeof test>[1]>[1], answer: () => unknown) => {
+const compactRig = (on: On, answer: () => unknown) => {
   engine(on)
   const clock = mock.clock(on, { now: 1_000_000 })
   const calls: unknown[] = []
