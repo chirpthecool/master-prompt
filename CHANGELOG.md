@@ -2,7 +2,7 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.4.0] - 2026-12-10
 
 ### Added
 
@@ -47,7 +47,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Prompt-cache timer showing minutes left, or "cold".
 - Master prompt button that rewrites the prompt in the prompt box and leaves it unsent, in the Desktop app, the terminal and VS Code.
 
-[Unreleased]: https://github.com/chirpthecool/master-prompt/compare/v0.3.0...HEAD
+[0.4.0]: https://github.com/chirpthecool/master-prompt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/chirpthecool/master-prompt/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/chirpthecool/master-prompt/compare/c32d48d...v0.2.0
 [0.1.0]: https://github.com/chirpthecool/master-prompt/commit/c32d48d
