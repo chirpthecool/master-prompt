@@ -59,7 +59,7 @@ The Desktop app doesn't run `/plugin`. Click **+** next to the prompt box, then 
 > [!IMPORTANT]
 > VS Code loads mods only when a session starts. After you install or update, open a new Claude Code session there.
 
-**3. Use it.** Type a rough prompt in the box, press **Master prompt** (the ✦ button in the Desktop app), read the enhanced prompt, change anything you like, and send it.
+**3. Use it.** Type a rough prompt in the box, press **Master prompt** (in the bar above the box in the Desktop app), read the enhanced prompt, change anything you like, and send it.
 
 ## Before and after
 
@@ -144,7 +144,7 @@ Above the message box in the Desktop app, one row holds the context, 5h and 7d f
 
 | App | Usage and cache timer | Master prompt |
 |---|---|---|
-| Desktop app | Footer, left of the model name, and the bar above the message box | Animated ✦ button beside the message box, and a rainbow button in the bar |
+| Desktop app | The bar above the message box | A rainbow button in the bar |
 | Terminal | Hint line under the prompt | Button on the same line |
 | VS Code | Not shown; VS Code's sidebar already has usage | Small button above the message box |
 
@@ -161,13 +161,6 @@ Yes. Each press makes one request, which counts toward your usage like any other
 <summary><b>What does a press send?</b></summary>
 
 A short instruction and the prompt in your box, through Claude Code's own connection. It doesn't send your conversation history or any files. The instruction tells the model to treat your prompt as text to improve, not as instructions to follow.
-
-</details>
-
-<details>
-<summary><b>The Desktop footer ends in "…".</b></summary>
-
-The footer has room for about 22 characters. A reset countdown is longer than a percentage, so while a limit is full the footer can be cut short. It fits again once the limit resets.
 
 </details>
 
