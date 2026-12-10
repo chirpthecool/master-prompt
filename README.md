@@ -27,7 +27,7 @@
 
 Master prompt adds a button next to the box where you type to Claude Code (Anthropic's coding assistant). Press it, and your prompt is replaced by an enhanced prompt: the same request, with the goal, the limits and what "finished" looks like spelled out. All your details stay in. Nothing is sent until you send it.
 
-It is small. It's a mod, which is an add-on that changes how Claude Code looks or works. It has 4 source files, no dependencies to install and no build step.
+It is small. It's a mod, which is an add-on that changes how Claude Code looks or works. It has 5 source files, no dependencies to install and no build step.
 
 It also shows how much of your usage limits you've used, right beside the box.
 
@@ -140,11 +140,13 @@ Above the message box in the Desktop app, one row holds the context, 5h and 7d f
 
 **Compact** does what `/compact` does: it summarizes the conversation so far to free up context. It asks first. The first click changes it to **Compact now?** and a second click within 4 seconds compacts. Leave it and it goes back. It's greyed out while Claude is working.
 
+**⌄** at the end of the bar minimizes it to the earlier layout: the figures in the footer, left of the model name, and an animated ✦ Master prompt button beside the message box. The **⌃** on the footer row brings the bar back. Your prompt, an enhancement in progress and Undo carry over either way, and the choice holds until the session ends.
+
 ### Where it shows up
 
 | App | Usage and cache timer | Master prompt |
 |---|---|---|
-| Desktop app | The bar above the message box | A rainbow button in the bar |
+| Desktop app | The bar above the message box, or the footer when minimized | A rainbow button in the bar, or a ✦ beside the box when minimized |
 | Terminal | Hint line under the prompt | Button on the same line |
 | VS Code | Not shown; VS Code's sidebar already has usage | Small button above the message box |
 

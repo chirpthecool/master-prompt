@@ -16,8 +16,12 @@ export interface Undo {
   enhanced: string
 }
 
+// Desktop's layout: the bar above the box, or the earlier one (figures in the footer,
+// Master prompt beside the box).
+export type Layout = 'bar' | 'classic'
+
 declare module 'claude-code' {
   interface PluginState {
-    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean; undo: Undo | null }
+    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean; undo: Undo | null; layout: Layout }
   }
 }
