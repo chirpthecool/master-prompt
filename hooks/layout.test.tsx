@@ -170,7 +170,7 @@ test('the chosen layout survives a mod reload; terminal and VS Code ignore it', 
   await terminal.unmount()
 })
 
-test('the ⌃: Enter, Space and a click each post one press; hover lifts it', () => {
+test('the ⌃: one row of dim text, no chip; Enter, Space and a click each post one press; hover lifts it', () => {
   let state: unknown
   let pointer: (e: { type: string; button?: string }) => void = () => {}
   let key: (e: { key: string }) => void = () => {}
@@ -187,6 +187,9 @@ test('the ⌃: Enter, Space and a click each post one press; hover lifts it', ()
   const draw = () => ExpandButton({}, surface as never) as unknown as Node
   const rest = draw()
   expect((rest.children[0] as Node).children[0]).toBe('⌃')
+  // No border or fill: a framed chip stood as tall as the ✦ and ran into it.
+  expect(rest.props.borderStyle === undefined && rest.props.backgroundColor === undefined).toBe(true)
+  expect((rest.children[0] as Node).props.color).toBe('inactive')
   key({ key: 'return' })
   key({ key: 'space' })
   key({ key: 'x' })
@@ -194,7 +197,7 @@ test('the ⌃: Enter, Space and a click each post one press; hover lifts it', ()
   pointer({ type: 'up', button: 'left' })
   expect(posts.length).toBe(3)
   pointer({ type: 'enter' })
-  expect(draw().props.backgroundColor).not.toBe(rest.props.backgroundColor)
+  expect((draw().children[0] as Node).props.color).toBe('text')
   pointer({ type: 'leave' })
-  expect(draw().props.backgroundColor).toBe(rest.props.backgroundColor)
+  expect((draw().children[0] as Node).props.color).toBe('inactive')
 })
