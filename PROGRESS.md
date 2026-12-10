@@ -64,5 +64,5 @@ No open GitHub issues or pull requests, no TODO or FIXME comments, no CLAUDE.md 
 ## Skipped or blocked
 
 - **Validator warnings, all pre-existing:** no marketplace description, no plugin icon, and `no component is named BesidePrompt, so it never runs`. All three show on an untouched copy of `main`. The last comes from the older CLI (see item 6 above).
-- **Not synced to the loaded mod.** The copy Claude loads is in `~/.claude/dev-mods/…/master-prompt`, outside the project, so I didn't touch it. To try this branch there, copy `hooks/` and `types/` over (or reinstall from the branch) after review.
-- **Not seen on screen.** No screenshot of the bar in the Desktop app, for the reason above. The tests mount the bar through Claude Code's own test kit, which validates every tree the way the app does.
+- **Synced to the loaded mod (2026-12-10, on request).** `hooks/` and `types/` were copied into `~/.claude/dev-mods/…/master-prompt` after the loaded copy was confirmed identical to `main` (apart from line endings) and backed up. There: validate passes, `tsc` is clean and 63 tests pass. To go back, copy `main`'s `hooks/` and `types/` over it.
+- **Not seen on screen.** No screenshot of the bar in the Desktop app: I don't control the Claude app on screen. The tests mount the bar through Claude Code's own test kit, which validates every tree the way the app does.
