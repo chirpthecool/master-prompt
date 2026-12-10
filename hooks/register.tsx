@@ -274,8 +274,10 @@ async function drawTopBar($: EngineInterface, ui: Elements['desktop'], isWorking
       ) : (
         <Button key="compact" label={armed ? 'Compact now?' : 'Compact'} plain dimColor={!armed} onPress={() => pressCompact($)} />
       )}
-      {/* Last: back to the classic layout. The label is its accessible name. */}
-      <Button key="minimize" label="Minimize" plain dimColor onPress={() => update($, layout, () => 'classic')}>⌄</Button>
+      {/* Last, pushed to the bar's right edge: back to the classic layout. A label alone,
+          as Compact's, draws as plain dim text; children made the app frame it as a button. */}
+      <Box key="end" flexGrow={1} />
+      <Button key="minimize" label="⌄" plain dimColor onPress={() => update($, layout, () => 'classic')} />
     </Box>
   )
 }

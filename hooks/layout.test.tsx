@@ -81,10 +81,16 @@ test('Minimize swaps to the classic layout, the ⌃ swaps back, again and again'
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const m = await r.mountAll()
   expect(await isBar(m)).toBe(true)
-  // The minimize control: last in the bar, tiny, its accessible name a word.
+  // The minimize control: last in the bar, a dim glyph with no children (children made the
+  // app frame it), after a spacer that grows to push it to the bar's right edge.
   const band = (await m.band.find({ type: 'Box' } as never)) as Found
   const buttons = all(band, 'Button')
-  expect(buttons.at(-1)?.props).toMatchObject({ key: 'minimize', label: 'Minimize', plain: true, dimColor: true })
+  expect(buttons.at(-1)?.props).toMatchObject({ key: 'minimize', label: '⌄', plain: true, dimColor: true })
+  expect(buttons.at(-1)?.children ?? []).toEqual([])
+  const bar = all(band, 'Box').find(b => b.props?.key === 'bar')!
+  const row = bar.children!.filter((c): c is Found => typeof c === 'object')
+  expect(row.at(-1)?.props.key).toBe('minimize')
+  expect(row.at(-2)?.props).toMatchObject({ key: 'end', flexGrow: 1 })
   for (let i = 0; i < 5; i++) {
     await m.band.press({ key: 'minimize' })
     expect(await isBar(m)).toBe(false)
