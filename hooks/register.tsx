@@ -14,6 +14,7 @@ type BarElements = Elements[RenderSurface]
 const gauges = atom({ plugin: 'master-prompt', key: 'gauges' } as const, {} as Gauges)
 const now = atom({ plugin: 'master-prompt', key: 'now' } as const, 0)
 const isRewriting = atom({ plugin: 'master-prompt', key: 'isRewriting' } as const, false)
+const compactArmed = atom({ plugin: 'master-prompt', key: 'compactArmed' } as const, false)
 
 const MASTER = `Rewrite the rough prompt below into a stronger, more ambitious prompt for a coding agent.
 Keep the person's intent and every concrete detail (names, paths, numbers). Make the goal and what "done" looks like explicit, raise the bar where it helps (edge cases, tests, verification), and add useful constraints. Do not invent facts about their project.
@@ -129,6 +130,28 @@ async function rewrite($: EngineInterface) {
   }
 }
 
+// Compact asks first: one press arms "Compact now?", a second within ARM_MS compacts.
+// No site reports a press elsewhere, so the wait running out is what disarms it.
+export const ARM_MS = 4000
+let disarm: { cancel: () => void } | undefined
+
+async function pressCompact($: EngineInterface) {
+  disarm?.cancel()
+  if (!(await read($, compactArmed))) {
+    await update($, compactArmed, () => true)
+    disarm = $.clock.after(ARM_MS, () => void update($, compactArmed, () => false))
+    return
+  }
+  await update($, compactArmed, () => false)
+  try {
+    const r = await $.session.compact()
+    if (r.skip !== undefined) $.ui.toast(`Compact skipped: ${r.skip}`)
+  } catch (err) {
+    // It rejects while a turn runs, among other cases: say so, never fail silently.
+    $.ui.toast(`Compact failed (${err instanceof Error ? err.message : String(err)}); the conversation is unchanged`)
+  }
+}
+
 // Per site: whether to draw Master prompt (custom-drawn where a Client draws, else the
 // host's own Button), and `plain` where the host draws text alone (Desktop's footer).
 type BarOptions = { button: 'drawn' | 'none'; plain?: boolean }
@@ -189,13 +212,14 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
 }
 
 // Desktop's bar above the prompt box, after the reference video: a ring and figure for
-// context, 5h and 7d, the prompt cache outlined in orange, then the Master prompt pill.
+// context, 5h and 7d, the prompt cache outlined in orange, the Master prompt pill, Compact.
 // A blue outline shows while the pointer is over it. Its own colours are theme keys.
-async function drawTopBar($: EngineInterface, ui: Elements['desktop']) {
+async function drawTopBar($: EngineInterface, ui: Elements['desktop'], isWorking: boolean) {
   const g = await read($, gauges)
   const at = await read($, now)
   const busy = await read($, isRewriting)
-  const { Box, Text, Svg, Client } = ui
+  const armed = await read($, compactArmed)
+  const { Box, Text, Svg, Client, Button } = ui
   const T = theme.top
   const figure = (label: string, pct: number | undefined, resets: number | undefined) => {
     const st = usageStyle(label, pct, resets, at)
@@ -223,6 +247,12 @@ async function drawTopBar($: EngineInterface, ui: Elements['desktop']) {
         <Text size="caption" color={theme.label}>cache</Text>
       </Box>
       <Client key="master" module="./master-button.tsx" props={{ busy, pill: true }} />
+      {/* No Button can be disabled, so while Claude works it is dim text, not a control. */}
+      {isWorking ? (
+        <Text key="compact" size="caption" color={theme.label}>Compact</Text>
+      ) : (
+        <Button key="compact" label={armed ? 'Compact now?' : 'Compact'} plain dimColor={!armed} onPress={() => pressCompact($)} />
+      )}
     </Box>
   )
 }
@@ -230,6 +260,7 @@ async function drawTopBar($: EngineInterface, ui: Elements['desktop']) {
 export const register: Register = (on, options) => {
   startLevel = Math.max(0, LEVELS.findIndex(l => l.name === options.budget))
   last = undefined
+  disarm = undefined
   let tick: { cancel: () => void } | undefined
 
   on('session.start', async ($, e, next) => {
@@ -237,6 +268,8 @@ export const register: Register = (on, options) => {
     await update($, gauges, () => toGauges(u))
     const t = await $.clock.now()
     await update($, now, () => t)
+    // A reload drops the disarm timer; never leave "Compact now?" armed without it.
+    await update($, compactArmed, () => false)
     // Counts the cache minutes down between requests; reads no model.
     tick?.cancel()
     tick = $.clock.every(30_000, () => {
@@ -291,7 +324,7 @@ export const register: Register = (on, options) => {
   // Desktop: the reference bar above the box. VS Code: Master prompt alone, a small
   // button directly above the message box. Elsewhere, the engine's own.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.surface === 'desktop' && !e.props.hasSurvey) return drawTopBar($, $.ui.resolve(e) as Elements['desktop'])
+    if (e.surface === 'desktop' && !e.props.hasSurvey) return drawTopBar($, $.ui.resolve(e) as Elements['desktop'], e.props.isWorking)
     if (e.surface !== 'vscode' || e.props.hasSurvey) return next(e)
     const { Box, Button } = $.ui.resolve(e)
     return <Box flexDirection="row">{nativeMaster($, Button, await read($, isRewriting))}</Box>
