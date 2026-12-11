@@ -1,4 +1,4 @@
-import type { EngineInterface } from 'claude-code'
+import type { EngineInterface, PromptMedia, PromptMediaArgs } from 'claude-code'
 
 // Images a rough prompt names (file paths, @mentions, image URLs), read and checked here, then
 // handed to the model with the rewrite. `$.model.complete` takes text alone, so the request
@@ -17,7 +17,8 @@ export const LIMITS = {
 const SUPPORTED = ['png', 'jpg', 'jpeg', 'gif', 'webp']
 const OTHER = ['bmp', 'tif', 'tiff', 'svg', 'heic', 'heif', 'ico', 'avif', 'psd']
 
-export type ImageRef = { ref: string; kind: 'file' | 'url' | 'pasted'; explicit: boolean }
+// `id`: a pasted image's handle while its prompt is being sent, the only time its bytes are readable.
+export type ImageRef = { ref: string; kind: 'file' | 'url' | 'pasted'; explicit: boolean; id?: string }
 export type Loaded = { id: string; ref: string; mediaType: string; base64: string; bytes: number }
 export type Skipped = { ref: string; why: string }
 
@@ -103,6 +104,29 @@ async function readFile($: EngineInterface, path: string): Promise<{ base64: str
   }
 }
 
+// A pasted image's bytes, slice by slice, as the engine will send them (after its own resize).
+export async function readPasted(media: (a: PromptMediaArgs) => Promise<PromptMedia>, id: string): Promise<{ base64: string; bytes: number } | string> {
+  let base64 = ''
+  let bytes = 0
+  let offset: number | undefined
+  try {
+    do {
+      const m = await media(offset === undefined ? { id } : { id, offset })
+      if (m.deny !== undefined) return `unreadable (${m.deny})`
+      if (m.unreadable !== undefined) return `unreadable (${m.unreadable})`
+      if (m.type !== 'image') return 'not an image'
+      if (m.size > LIMITS.maxBytes) return `too large (${mb(m.size)}; the limit is ${mb(LIMITS.maxBytes)})`
+      if (m.size === 0) return 'empty image'
+      base64 += m.base64
+      bytes = m.size
+      offset = m.next
+    } while (offset !== undefined)
+  } catch (err) {
+    return `unreadable (${why(err)})`
+  }
+  return { base64, bytes }
+}
+
 async function readUrl($: EngineInterface, url: string): Promise<{ base64: string; bytes: number } | string> {
   const parts: Uint8Array[] = []
   let bytes = 0
@@ -136,20 +160,22 @@ export async function loadImages($: EngineInterface, refs: readonly ImageRef[], 
   const skipped: Skipped[] = []
   let total = 0
   for (const r of refs) {
-    if (r.kind === 'pasted') {
-      skipped.push({ ref: r.ref, why: "a pasted image, which Master prompt can't read before you send; save it to a file and put its path in the prompt" })
+    if (r.kind === 'pasted' && r.id === undefined) {
+      skipped.push({ ref: r.ref, why: "a pasted image, which Master prompt reads only in the deep + images mode, as you send; or save it to a file and put its path in the prompt" })
       continue
     }
-    const ext = /\.([a-z0-9]{2,5})$/i.exec(r.kind === 'url' ? r.ref.replace(/[?#].*$/, '') : r.ref)![1]!.toLowerCase()
-    if (!SUPPORTED.includes(ext)) {
-      skipped.push({ ref: r.ref, why: `unsupported format (.${ext}); use PNG, JPEG, GIF or WebP` })
-      continue
+    if (r.kind !== 'pasted') {
+      const ext = /\.([a-z0-9]{2,5})$/i.exec(r.kind === 'url' ? r.ref.replace(/[?#].*$/, '') : r.ref)![1]!.toLowerCase()
+      if (!SUPPORTED.includes(ext)) {
+        skipped.push({ ref: r.ref, why: `unsupported format (.${ext}); use PNG, JPEG, GIF or WebP` })
+        continue
+      }
     }
     if (loaded.length >= LIMITS.maxImages) {
       skipped.push({ ref: r.ref, why: `over the ${LIMITS.maxImages}-image limit` })
       continue
     }
-    const got = r.kind === 'url' ? await readUrl($, r.ref) : await readFile($, r.ref)
+    const got = r.kind === 'pasted' ? await readPasted(a => $.prompt.media(a), r.id!) : r.kind === 'url' ? await readUrl($, r.ref) : await readFile($, r.ref)
     if (typeof got === 'string') {
       if (got !== 'not found' || r.explicit) skipped.push({ ref: r.ref, why: got })
       continue

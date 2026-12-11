@@ -1,7 +1,7 @@
 import type { EngineInterface, On } from 'claude-code'
 import { expect, test } from 'claude-code/testing'
 
-import { attachToBody, findImageRefs, fromBase64, imageSection, LIMITS, loadImages, maskSecrets, sniff, toBase64, type Loaded } from './images'
+import { attachToBody, findImageRefs, fromBase64, imageSection, LIMITS, loadImages, maskSecrets, readPasted, sniff, toBase64, type Loaded } from './images'
 
 const BAND = {
   plugin: 'master-prompt',
@@ -298,4 +298,22 @@ test('maskSecrets: common key shapes become placeholders; ordinary text stays', 
 test('the image rules list what was not inspected', () => {
   const s = imageSection([], [{ ref: 'a.bmp', why: 'unsupported format (.bmp)' }])
   expect(s.includes('- a.bmp: unsupported format (.bmp)')).toBe(true)
+})
+
+test('a pasted image is read slice by slice, within the limits, and every refusal is named', async () => {
+  const half = PNG.length / 2
+  const slices = [
+    { type: 'image', mediaType: 'image/png', base64: PNG.slice(0, half), size: 16, next: 8 },
+    { type: 'image', mediaType: 'image/png', base64: PNG.slice(half), size: 16 },
+  ]
+  const offsets: (number | undefined)[] = []
+  const got = await readPasted(async a => (offsets.push(a.offset), slices[a.offset === undefined ? 0 : 1]) as never, 'p1')
+  expect(got).toEqual({ base64: PNG, bytes: 16 })
+  expect(offsets).toEqual([undefined, 8])
+  const one = (m: unknown) => readPasted(async () => m as never, 'p1')
+  expect(await one({ deny: 'gone' })).toBe('unreadable (gone)')
+  expect(await one({ unreadable: 'could not resize' })).toBe('unreadable (could not resize)')
+  expect(await one({ type: 'document', mediaType: 'application/pdf', base64: '', size: 3 })).toBe('not an image')
+  expect(await one({ type: 'image', mediaType: 'image/png', base64: '', size: LIMITS.maxBytes + 1 })).toMatch(/^too large/)
+  expect(await readPasted(async () => { throw new Error('boom') }, 'p1')).toBe('unreadable (boom)')
 })

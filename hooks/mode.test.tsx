@@ -1,7 +1,7 @@
 import type { On } from 'claude-code'
 import { expect, mock, test } from 'claude-code/testing'
 
-// The mode selector beside Master prompt: light, standard or deep (the `budget` levels),
+// The mode selector beside Master prompt: light, standard, deep (the `budget` levels) or deep + images,
 // in Desktop's bar and in VS Code's band, kept between sessions in $.store.
 
 const USAGE = {
@@ -32,10 +32,11 @@ const rig = (on: On, store: Record<string, unknown> | 'locked' = {}) => {
   const box = { text: 'add a login page' }
   const calls: { model: string; effort?: string; maxTokens?: number }[] = []
   const toasts: string[] = []
+  const sent: string[] = []
   const gate = { hold: false, release: () => {}, onCall: () => {} }
   on('session.usage', () => ({ value: USAGE }))
   on('session.start', (_, e) => ({ cwd: e.cwd }))
-  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('prompt.submit', (_, e) => (sent.push(e.text), { text: e.text }))
   on('prompt.read', () => ({ value: { text: box.text, cursor: box.text.length } }))
   on('prompt.fill', (_, e) => ((box.text = e.text), { isFilled: true, text: e.text, cursor: e.text.length }))
   on('ui.toast', (_, e) => (toasts.push(JSON.stringify(e)), { value: undefined }))
@@ -45,7 +46,7 @@ const rig = (on: On, store: Record<string, unknown> | 'locked' = {}) => {
     if (gate.hold) await new Promise<void>(r => (gate.release = r))
     return { value: { isAnswered: true, text: `Enhanced ${calls.length}.`, usage: USED } }
   })
-  return { box, calls, toasts, gate }
+  return { box, calls, toasts, sent, gate }
 }
 const modeButton = async (ui: Ui) => (await ui.find({ type: 'Button', key: 'mode' } as never)) as (Btn & { children?: unknown[] }) | undefined
 const modeLabel = async (ui: Ui) => (await modeButton(ui))?.props.label
@@ -59,7 +60,7 @@ const buttonCount = async (ui: Ui) => {
 }
 
 for (const surface of ['desktop', 'vscode'] as const) {
-  test(`${surface}: one dim word names the mode and cycles light, standard, deep on each press; the pick is used`, async ($, on) => {
+  test(`${surface}: one dim word names the mode and cycles light, standard, deep, deep + images on each press; the pick is used`, async ($, on) => {
     const r = rig(on)
     await $.session.start({ cwd: '/', surface, isInteractive: true })
     const ui = (await $.ui.mount({ ...BAND, surface })) as unknown as Ui
@@ -76,6 +77,8 @@ for (const surface of ['desktop', 'vscode'] as const) {
     expect(await modeLabel(ui)).toBe('deep')
     await pressMaster(ui as never, surface)
     expect(r.calls.at(-1)).toMatchObject({ model: 'opus', effort: 'high', maxTokens: 8192 }) // deep reached the call
+    await ui.press({ key: 'mode' })
+    expect(await modeLabel(ui)).toBe('deep + images')
     await ui.press({ key: 'mode' })
     expect(await modeLabel(ui)).toBe('light') // round again
     r.box.text = 'add a signup page' // a new prompt (pressing on the same enhanced text steps up instead)
@@ -161,5 +164,61 @@ test('a store that cannot be written says so and keeps the pick for the session'
   await ui.press({ key: 'mode' })
   expect(await modeLabel(ui)).toBe('standard')
   expect(r.toasts.some(t => t.includes("Couldn't save the mode"))).toBe(true)
+  await ui.unmount()
+})
+
+const send = ($: { prompt: { submit: (a: never) => Promise<unknown> } }, text: string, images = 0) =>
+  $.prompt.submit({ text, wait: false, origin: { kind: 'composer' }, ...(images > 0 ? { attachments: Array.from({ length: images }, (_, i) => ({ type: 'image', mediaType: 'image/png', id: `img${i}` })) } : {}) } as never)
+
+test('deep + images: a press on pasted images arms; Enter enhances with deep and sends that; the next send is as typed', async ($, on) => {
+  const r = rig(on, { budget: 'deep + images' })
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  const ui = (await $.ui.mount({ ...BAND, surface: 'desktop' })) as unknown as Ui & { post: (d: unknown, q: { in: string }) => Promise<void> }
+  r.box.text = '[Image #1] fix this layout'
+  await pressMaster(ui, 'desktop')
+  expect(r.calls).toHaveLength(0) // nothing to read until it is sent
+  expect(r.box.text).toBe('[Image #1] fix this layout')
+  expect(r.toasts.some(t => t.includes('Press Enter to send'))).toBe(true)
+  await send($ as never, r.box.text, 1)
+  expect(r.calls).toEqual([{ model: 'opus', effort: 'high', maxTokens: 8192 }])
+  expect(r.sent.at(-1)).toBe('Enhanced 1.')
+  // The pasted image was looked up by its handle; a test engine holds no bytes, so it is named back.
+  expect(r.toasts.some(t => t.includes('Not inspected: [Image #1]'))).toBe(true)
+  await send($ as never, 'thanks')
+  expect(r.sent.at(-1)).toBe('thanks')
+  expect(r.calls).toHaveLength(1)
+  await ui.unmount()
+})
+
+test('deep + images: a second press disarms, and without pasted images a press rewrites the box as deep does', async ($, on) => {
+  const r = rig(on, { budget: 'deep + images' })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  const ui = (await $.ui.mount({ ...BAND, surface: 'vscode' })) as unknown as Ui
+  r.box.text = '[Image #1] fix this'
+  await ui.press({ key: 'master' })
+  await ui.press({ key: 'master' })
+  await send($ as never, r.box.text, 1)
+  expect(r.sent.at(-1)).toBe('[Image #1] fix this')
+  expect(r.calls).toHaveLength(0)
+  r.box.text = 'add a login page'
+  await ui.press({ key: 'master' })
+  expect(r.calls).toEqual([{ model: 'opus', effort: 'high', maxTokens: 8192 }])
+  expect(r.box.text).toBe('Enhanced 1.')
+  // Pressing again on its own result stays at this level: it never steps past deep.
+  await ui.press({ key: 'master' })
+  expect(r.calls[1]).toMatchObject({ model: 'opus', effort: 'high' })
+  await ui.unmount()
+})
+
+test('changing the mode after arming disarms', async ($, on) => {
+  const r = rig(on, { budget: 'deep + images' })
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  const ui = (await $.ui.mount({ ...BAND, surface: 'vscode' })) as unknown as Ui
+  r.box.text = '[Image #1] fix this'
+  await ui.press({ key: 'master' })
+  await ui.press({ key: 'mode' })
+  await send($ as never, r.box.text, 1)
+  expect(r.sent.at(-1)).toBe('[Image #1] fix this')
+  expect(r.calls).toHaveLength(0)
   await ui.unmount()
 })
