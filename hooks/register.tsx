@@ -17,9 +17,8 @@ const isRewriting = atom({ plugin: 'master-prompt', key: 'isRewriting' } as cons
 const compactArmed = atom({ plugin: 'master-prompt', key: 'compactArmed' } as const, false)
 const undo = atom({ plugin: 'master-prompt', key: 'undo' } as const, null as Undo | null)
 const layout = atom({ plugin: 'master-prompt', key: 'layout' } as const, 'bar' as Layout)
-// The mode picked beside the pill, or null for the `budget` setting's; and whether its menu is open.
+// The mode picked beside the pill, or null for the `budget` setting's.
 const budget = atom({ plugin: 'master-prompt', key: 'budget' } as const, null as Budget | null)
-const budgetMenu = atom({ plugin: 'master-prompt', key: 'budgetMenu' } as const, false)
 // Where the pick is kept between sessions ($.store).
 const BUDGET_KEY = 'budget'
 
@@ -86,13 +85,14 @@ let startLevel = 0
 const isBudget = (v: unknown): v is Budget => LEVELS.some(l => l.name === v)
 // The level a new prompt starts at: the picked mode, else the setting's.
 const pickedLevel = async ($: EngineInterface) => {
-  const b = await read($, budget)
-  return b === null ? startLevel : LEVELS.findIndex(l => l.name === b)
+  return levelOf(await read($, budget))
 }
+const levelOf = (b: Budget | null) => (b === null ? startLevel : LEVELS.findIndex(l => l.name === b))
 
-async function chooseBudget($: EngineInterface, name: Budget) {
-  await update($, budget, () => name)
-  await update($, budgetMenu, () => false)
+// One press moves to the next mode (light, standard, deep, light...), kept for later sessions.
+async function cycleBudget($: EngineInterface) {
+  // Worked out inside the update, so two quick presses move two steps, never one.
+  const name = (await update($, budget, b => LEVELS[(levelOf(b) + 1) % LEVELS.length]!.name)) as Budget
   try {
     await $.store.set(BUDGET_KEY, name)
   } catch (err) {
@@ -100,27 +100,12 @@ async function chooseBudget($: EngineInterface, name: Budget) {
   }
 }
 
-// The mode selector beside Master prompt: a small `light ▾` (its label names the mode) and,
-// while open, one Button a mode, the current one ticked. Shared by Desktop's bar and VS Code.
-// The API has no dropdown, so the menu is a row of the host's own Buttons in the same band.
+// The mode beside Master prompt: one dim word, as Compact is, that cycles on each press. No
+// menu, so nothing opens, wraps or shifts the row; the word is also its accessible name.
+// Shared by Desktop's bar and VS Code.
 async function modeControls($: EngineInterface, Button: BarElements['Button']) {
   const current = LEVELS[await pickedLevel($)]!.name
-  const open = await read($, budgetMenu)
-  return [
-    <Button key="mode" label={`${current} ▾`} plain dimColor onPress={() => update($, budgetMenu, o => !o)} />,
-    ...(open
-      ? LEVELS.map(l => (
-          <Button
-            key={`mode-${l.name}`}
-            label={l.name === current ? `✓ ${l.name}` : l.name}
-            plain
-            dimColor={l.name !== current}
-            {...(l.name === current ? { autoFocus: true as const } : {})}
-            onPress={() => chooseBudget($, l.name)}
-          />
-        ))
-      : []),
-  ]
+  return <Button key="mode" label={current} plain dimColor onPress={() => cycleBudget($)} />
 }
 // The text Master prompt last put in the box and the level that wrote it: pressing again
 // while the box still holds exactly that goes one level up.
@@ -344,7 +329,6 @@ export const register: Register = (on, options) => {
     // The mode picked in an earlier session; anything else falls back to the setting.
     const saved = await $.store.get(BUDGET_KEY).catch(() => undefined)
     await update($, budget, () => (isBudget(saved) ? saved : null))
-    await update($, budgetMenu, () => false)
     // Counts the cache minutes down between requests; reads no model.
     tick?.cancel()
     tick = $.clock.every(30_000, () => {
@@ -363,7 +347,6 @@ export const register: Register = (on, options) => {
   // Once sent, the enhanced text has left the box: nothing to undo.
   on('prompt.submit', async ($, e, next) => {
     await update($, undo, () => null)
-    await update($, budgetMenu, () => false)
     return next(e)
   })
 
