@@ -136,9 +136,9 @@ A figure is in your theme's text colour below 50%, blue from 50% and orange from
 
 ### The Desktop bar
 
-Above the message box in the Desktop app, one row holds the context, 5h and 7d figures with a ring for each, the prompt cache (outlined in orange, its ring counting down), the Master prompt button and **Compact**. A blue outline shows round the bar while the pointer is over it.
+Above the message box in the Desktop app, one row holds the context, 5h and 7d figures with a ring for each, the prompt cache (outlined in orange, its ring counting down), which doubles as **Compact**, and the Master prompt button. A blue outline shows round the bar while the pointer is over it.
 
-**Compact** does what `/compact` does: it summarizes the conversation so far to free up context. It asks first. The first click changes it to **Compact now?** and a second click within 4 seconds compacts. Leave it and it goes back. It's greyed out while Claude is working.
+**Compact** does what `/compact` does: it summarizes the conversation so far to free up context. Point at the cache figure and its text fades to **Compact**; click it there. It asks first: the first click changes it to **Compact now?** and a second click within 4 seconds compacts. Leave it and it goes back. While Claude is working, Compact is greyed out and clicks do nothing.
 
 **⌄** at the end of the bar minimizes it to the earlier layout: the figures in the footer, left of the model name, and an animated ✦ Master prompt button beside the message box. The **⌃** on the footer row brings the bar back. Your prompt, an enhancement in progress and Undo carry over either way, and the choice holds until the session ends.
 

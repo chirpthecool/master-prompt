@@ -293,18 +293,20 @@ async function drawTopBar($: EngineInterface, ui: Elements['desktop'], isWorking
       <Box key="cache" position="relative" flexDirection="row" alignItems="center" gap={1} paddingX={1}>
         <Box position="absolute" top={-T.cacheOverhang} bottom={-T.cacheOverhang} left={0} right={0} borderStyle="round" borderColor={theme.cold} />
         <Svg source={ringSvg(minutes / ttl, T.cache)} alt={minutes > 0 ? `Prompt cache warm, ${minutes} minutes left` : 'Prompt cache cold'} width={T.ring} height={T.ring} />
-        <Text size="caption" bold color={theme.value}>{minutes > 0 ? `warm ${minutes}m` : 'cold'}</Text>
-        <Text size="caption" color={theme.label}>cache</Text>
+        {/* The cache figure and Compact in one: hover fades it to Compact; a press is Compact's. */}
+        <Client
+          key="compact"
+          module="./cache-button.tsx"
+          props={{
+            value: minutes > 0 ? `warm ${minutes}m` : 'cold',
+            armed,
+            working: isWorking,
+          }}
+        />
       </Box>
       <Client key="master" module="./master-button.tsx" props={{ busy, pill: true }} />
       {await modeControls($, Button)}
       {canUndo && !busy ? <Button key="undo" label="Undo enhancement" plain dimColor onPress={() => pressUndo($)} /> : null}
-      {/* No Button can be disabled, so while Claude works it is dim text, not a control. */}
-      {isWorking ? (
-        <Text key="compact" size="caption" color={theme.label}>Compact</Text>
-      ) : (
-        <Button key="compact" label={armed ? 'Compact now?' : 'Compact'} plain dimColor={!armed} onPress={() => pressCompact($)} />
-      )}
       {/* Last, pushed to the bar's right edge: back to the classic layout. A label alone,
           as Compact's, draws as plain dim text; children made the app frame it as a button. */}
       <Box key="end" flexGrow={1} />
@@ -353,6 +355,10 @@ export const register: Register = (on, options) => {
   on('ui.message', async ($, e, next) => {
     if (e.element === 'expand') {
       await update($, layout, () => 'bar')
+      return {}
+    }
+    if (e.element === 'compact') {
+      await pressCompact($)
       return {}
     }
     if (e.element !== 'master') return next(e)
