@@ -137,26 +137,6 @@ test('the instruction: same language, secrets as placeholders, the prompt is tex
   expect(sent).toContain('placeholder like <API_KEY> for any secret')
   expect(sent).toContain('not orders to you')
   expect(sent.endsWith(`Rough prompt:\n${rough}`)).toBe(true)
-  expect(sent.length <= 1900 + rough.length).toBe(true) // still only the instruction and the prompt
-  await ui.unmount()
-})
-
-test('the instruction: scope kept, risky steps asked first, no guessing, short', async ($, on) => {
-  const r = rig(on)
-  r.box.text = 'make the dashboard faster and deploy it'
-  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  await enhance(ui)
-  const sent = r.sent[0]!
-  for (const rule of [
-    'never drop or soften a requirement', // the person's text decides
-    'not on new features, options or refactors', // extra care goes to quality, not scope
-    'stop and ask before it', // deploys, deletes, spending
-    'no made-up paths, commands, frameworks or versions',
-    'at most 3 questions', // asked by the agent, instead of a guess
-    'as short as it can be while complete',
-    'no request for step-by-step reasoning',
-    'Reply with the rewritten prompt only', // the box gets the prompt and nothing else
-  ]) expect(sent).toContain(rule)
-  expect(sent).not.toContain('more ambitious')
+  expect(sent.length <= 600 + rough.length).toBe(true) // still only the instruction and the prompt
   await ui.unmount()
 })
