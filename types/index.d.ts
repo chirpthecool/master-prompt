@@ -20,8 +20,11 @@ export interface Undo {
 // Master prompt beside the box).
 export type Layout = 'bar' | 'classic'
 
+// How much an enhancement spends: the `budget` setting's levels.
+export type Budget = 'light' | 'standard' | 'deep'
+
 declare module 'claude-code' {
   interface PluginState {
-    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean; undo: Undo | null; layout: Layout }
+    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean; undo: Undo | null; layout: Layout; budget: Budget | null; budgetMenu: boolean }
   }
 }
