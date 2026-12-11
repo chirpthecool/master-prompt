@@ -24,7 +24,7 @@ const rig = (flags: { isMotionReduced?: boolean } = {}) => {
   }
   const draw = (p: Partial<Props> = {}) => CacheButton({ value: 'warm 53m', armed: false, working: false, ...p }, surface as never) as unknown as Node
   // What it draws: the cache's two Texts, or the Compact label, never both.
-  const texts = (n: Node) => (n.children as (Node | null)[]).filter((c): c is Node => c !== null)
+  const texts = (n: Node) => (n.children as (Node | null)[]).filter((c): c is Node => c !== null && c.type === 'Text')
   const tick = (n = 1) => { for (let i = 0; i < n; i++) timers.forEach(t => t()) }
   return { draw, texts, tick, posts, pointer: (e: { type: string; button?: string }) => pointer(e), key: (k: string) => key({ key: k }) }
 }
