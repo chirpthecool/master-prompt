@@ -68,6 +68,7 @@ export const theme = {
     chipHover: '#3d3a35', // estimated: one step lighter than chip
     chipActive: '#2b2925', // estimated: one step darker than chip
     glyph: '#f08850', // the ✦ in Img3, sampled
+    muted: '#a0a0a0', // secondary text on chip: 4.97:1 (textMuted is 4.18:1 here)
     s: 0.7, // label rainbow saturation; Img3's first letters ≈#e06060
     l: 0.76, // lightness: every hue reads at 4.5:1 or more on chip (Img3 is darker, ~0.63)
     step: 18, // hue degrees between letters: 13 letters span red to blue, as in Img4

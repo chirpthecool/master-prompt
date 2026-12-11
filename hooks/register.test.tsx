@@ -217,7 +217,7 @@ test("desktop: the footer and the cell beside the box are the app's own; one Mas
   expect(await beside.find({ type: 'Client' } as never)).toBeUndefined()
   await beside.unmount()
   const bar = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect(all((await bar.find({ type: 'Box' } as never)) as unknown as Found, 'Client').length).toBe(1)
+  expect(all((await bar.find({ type: 'Box' } as never)) as unknown as Found, 'Client').filter(c => /master-button/.test(c.props.module as string)).length).toBe(1)
   await bar.unmount()
 })
 
@@ -376,8 +376,10 @@ test('desktop bar: context, 5h, 7d, the cache, then the Master prompt pill, live
   const root = async () => (await ui.find({ type: 'Box' } as never)) as unknown as Found
 
   // In the reference's order: figure then label, the cache warm with its minutes.
-  expect(/^25%context42%5h92%7dwarm 53mcache/.test((await root()).text ?? '')).toBe(true)
-  const pill = (await ui.find({ type: 'Client' } as never)) as unknown as Found
+  expect(/^25%context42%5h92%7d/.test((await root()).text ?? '')).toBe(true)
+  const cacheText = async () => ((await ui.find({ type: 'Client', key: 'compact' } as never)) as unknown as Found).props.props as { value: string }
+  expect((await cacheText()).value).toBe('warm 53m')
+  const pill = (await ui.find({ type: 'Client', key: 'master' } as never)) as unknown as Found
   expect(/master-button\.tsx$/.test(pill.props.module as string)).toBe(true)
   expect((pill.props.props as { pill?: boolean }).pill).toBe(true)
 
@@ -408,9 +410,9 @@ test('desktop bar: context, 5h, 7d, the cache, then the Master prompt pill, live
 
   // Counts down, then cold with an empty ring.
   await clock.advance(50 * 60_000)
-  expect((await ui.find({ type: 'Text', text: /^warm 3m$/ })) !== undefined).toBe(true)
+  expect((await cacheText()).value).toBe('warm 3m')
   await clock.advance(4 * 60_000)
-  expect((await ui.find({ type: 'Text', text: /^cold$/ })) !== undefined).toBe(true)
+  expect((await cacheText()).value).toBe('cold')
   expect((all(await root(), 'Svg')[3]!.props.source as string).match(/<circle/g)?.length).toBe(1)
 
   // The pill enhances the prompt.
@@ -583,19 +585,24 @@ const compactRig = (on: On, answer: () => unknown) => {
   on('ui.toast', (_, e) => (toasts.push(JSON.stringify(e)), { value: undefined }))
   return { clock, calls, toasts }
 }
-const label = async (ui: { find: (q: never) => Promise<unknown> }) =>
-  ((await ui.find({ type: 'Button', key: 'compact' } as never)) as { props?: { label?: string } } | undefined)?.props?.label
+// Compact lives in the cache control (a Client): its props say what it shows; a press posts to it.
+const cacheProps = async (ui: { find: (q: never) => Promise<unknown> }) =>
+  ((await ui.find({ type: 'Client', key: 'compact' } as never)) as { props?: { props?: { armed: boolean; working: boolean } } } | undefined)?.props?.props
+const label = async (ui: { find: (q: never) => Promise<unknown> }) => {
+  const p = await cacheProps(ui)
+  return p === undefined ? undefined : p.armed ? 'Compact now?' : 'Compact'
+}
 
 test('Compact: the first press asks, the second compacts once', async ($, on) => {
   const r = compactRig(on, () => COMPACTED)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
   expect(await label(ui)).toBe('Compact')
-  await ui.press({ key: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
   expect(await label(ui)).toBe('Compact now?')
   expect(r.calls.length).toBe(0) // asked, not done
   await r.clock.advance(ARM_MS - 1000)
-  await ui.press({ key: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
   expect(r.calls.length).toBe(1)
   expect(await label(ui)).toBe('Compact')
   await r.clock.advance(ARM_MS * 2) // the old disarm timer is gone: nothing re-fires
@@ -608,20 +615,20 @@ test('Compact: left armed, it disarms after the wait; the next press only asks a
   const r = compactRig(on, () => COMPACTED)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  await ui.press({ key: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
   await r.clock.advance(ARM_MS)
   expect(await label(ui)).toBe('Compact')
-  await ui.press({ key: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
   expect(r.calls.length).toBe(0)
   expect(await label(ui)).toBe('Compact now?')
   await ui.unmount()
 })
 
-test('Compact: while Claude works it is dim text, nothing to press', async ($, on) => {
+test('Compact: while Claude works the control is told so (it dims Compact and ignores presses)', async ($, on) => {
   compactRig(on, () => COMPACTED)
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop', props: { ...BAND.props, isWorking: true } })
-  expect(await ui.find({ type: 'Button', key: 'compact' } as never)).toBeUndefined()
-  expect((await ui.find({ type: 'Text', text: /^Compact$/ }))?.props.color).toBe('inactive')
+  expect(await ui.find({ type: 'Button', key: 'compact' } as never)).toBeUndefined() // no standalone Compact
+  expect((await cacheProps(ui))?.working).toBe(true)
   await ui.unmount()
 })
 
@@ -630,12 +637,12 @@ test('Compact: a vetoed or failed compaction says why', async ($, on) => {
   const r = compactRig(on, () => answer())
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  await ui.press({ key: 'compact' })
-  await ui.press({ key: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
   expect(r.toasts.some(t => t.includes('Compact skipped: a hook kept the conversation'))).toBe(true)
   answer = () => { throw new Error('a turn is running') }
-  await ui.press({ key: 'compact' })
-  await ui.press({ key: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
   expect(r.toasts.some(t => t.includes('Compact failed (') && t.includes('the conversation is unchanged'))).toBe(true)
   expect(await label(ui)).toBe('Compact') // disarmed after either outcome
   await ui.unmount()
@@ -645,7 +652,7 @@ test('Compact: a reload clears an armed state its timer no longer guards', async
   const r = compactRig(on, () => COMPACTED)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  await ui.press({ key: 'compact' })
+  await ui.post({ press: true }, { in: 'compact' })
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true }) // as a reload runs it
   expect(await label(ui)).toBe('Compact')
   expect(r.calls.length).toBe(0)

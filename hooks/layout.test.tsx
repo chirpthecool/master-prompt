@@ -71,7 +71,8 @@ const isBar = async (m: { band: Mounted; footer: Mounted; beside: Mounted }) => 
   const bandClients = all(band, 'Client').length
   const footer5h = (await m.footer.find({ type: 'Text', text: /^5h$/ } as never)) !== undefined
   const besideClients = all((await m.beside.find({ type: 'Box' } as never)) as Found | undefined, 'Client').map(c => c.key ?? c.props.key)
-  if (bandClients === 1 && !footer5h && besideClients.length === 0) return true
+  // The bar's two Clients: the cache with Compact, and the Master prompt pill.
+  if (bandClients === 2 && !footer5h && besideClients.length === 0) return true
   if (bandClients === 0 && footer5h && besideClients.join() === 'expand,master') return false
   throw new Error(`half-switched: band ${bandClients} footer5h ${footer5h} beside ${besideClients.join()}`)
 }
