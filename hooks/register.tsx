@@ -6,7 +6,7 @@ import type { Budget, Gauges, Layout, Undo } from '../types'
 
 import { attachToBody, findImageRefs, imageSection, loadImages, maskSecrets, type Loaded, type Skipped } from './images'
 import { COVER, theme } from './theme'
-import { usageLevel, usageStyle } from './usage'
+import { figureHint, usageLevel, usageStyle } from './usage'
 
 const C = theme.color
 
@@ -333,6 +333,11 @@ async function drawTopBar($: EngineInterface, ui: Elements['desktop'], isWorking
         {/* The ring carries the level; the value stays in the text colour unless full or missing. */}
         <Text size="caption" bold color={known && !st.bold ? theme.value : st.color}>{st.text}</Text>
         <Text size="caption" color={theme.label}>{label}</Text>
+        {/* On hover, a card above the figure: what it measures and when it resets. */}
+        <Box position="absolute" top={-T.hintLift} left={0} display="none" hover={{ display: 'flex' }}>
+          <Text size="caption" color={theme.value}>{figureHint(label, resets, at)}</Text>
+          <Box {...COVER} />
+        </Box>
         <Box {...COVER} />
       </Box>
     )
@@ -341,7 +346,6 @@ async function drawTopBar($: EngineInterface, ui: Elements['desktop'], isWorking
   const ttl = g.cacheTtl === '5m' ? 5 : 60
   return (
     <Box key="bar" position="relative" flexDirection="row" alignItems="center" gap={1} flexWrap="wrap">
-      <Box position="absolute" top={-T.glowOverhang} bottom={-T.glowOverhang} left={0} right={0} borderStyle="round" borderColor={T.glow} display="none" hover={{ display: 'flex' }} />
       {figure('context', g.context, undefined)}
       {figure('5h', g.fiveHour, g.fiveHourResetsAt)}
       {figure('7d', g.sevenDay, g.sevenDayResetsAt)}

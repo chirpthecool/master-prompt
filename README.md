@@ -157,7 +157,7 @@ A figure is in your theme's text colour below 50%, blue from 50% and orange from
 
 ### The Desktop bar
 
-Above the message box in the Desktop app, one row holds the context, 5h and 7d figures with a ring for each, the prompt cache (outlined in orange, its ring counting down), which doubles as **Compact**, and the Master prompt button. A blue outline shows round the bar while the pointer is over it.
+Above the message box in the Desktop app, one row holds the context, 5h and 7d figures with a ring for each, the prompt cache (outlined in orange, its ring counting down), which doubles as **Compact**, and the Master prompt button. Pointing at a figure shows a small card above it saying what it measures and, for the 5h and 7d limits, when they reset.
 
 **Compact** does what `/compact` does: it summarizes the conversation so far to free up context. Point at the cache figure and its text fades to **Compact**; click it there. It asks first: the first click changes it to **Compact now?** and a second click within 4 seconds compacts. Leave it and it goes back. While Claude is working, Compact is greyed out and clicks do nothing.
 
