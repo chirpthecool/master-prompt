@@ -101,7 +101,6 @@ The mod's own instruction and this rough prompt were sent to the model it uses b
 - If you keep typing while it works, your text wins and the enhanced prompt is dropped.
 - If something goes wrong, a message says why and your prompt stays as it was.
 - The model is told to answer in your prompt's language and to swap any key, token or password for a placeholder such as `<API_KEY>`. Check the enhanced prompt and put a value back if Claude needs it.
-- It keeps every detail and requirement you wrote and adds no features you didn't ask for. The extra care goes into what "done" means, edge cases and checks. Steps that could delete data, deploy, publish or spend money get a "stop and ask first". Where something essential is missing, it adds up to 3 questions for Claude to ask you instead of guessing. Simple prompts stay short.
 - In the Desktop app, **Undo enhancement** puts back what the box held before the last enhancement. If you've edited the enhanced prompt since, your edits stay. It goes away once you send.
 
 ### Spend more when you want to
@@ -110,7 +109,7 @@ A token is a small piece of text, about 4 characters of English. Models are limi
 
 Press Master prompt again while the box still holds its enhanced prompt, unchanged, and it enhances that text again one level up. Once you edit the text or type a new prompt, the next press starts back at your budget.
 
-To start higher every time, press the dim mode word next to Master prompt (in the Desktop bar and in VS Code): each press moves it from **light** to **standard** to **deep** and round again. Your pick is remembered across sessions and restarts. Until you pick one, the **Master prompt budget** setting decides; Claude Code asks for it when you install the mod, and it's also in the config menu.
+To start higher every time, press the dim mode word next to Master prompt (in the Desktop bar and in VS Code): each press moves it from **light** to **standard** to **deep** to **deep + images** and round again. Your pick is remembered across sessions and restarts. Until you pick one, the **Master prompt budget** setting decides; Claude Code asks for it when you install the mod, and it's also in the config menu.
 
 | Budget | Model and effort | Longest reply | Longest prompt |
 |---|---|---|---|
@@ -136,7 +135,7 @@ fix the crash in C:/shots/error.png and make the buttons match ui/mock.png
 
 Known limits:
 
-- **Pasted images** (`[Image #1]` in the terminal) can't be read: Claude Code hands their bytes to mods only once a prompt is sent. Save the image to a file and put its path in the prompt.
+- **Pasted images** (`[Image #1]` in the terminal) are read only in the **deep + images** mode, because Claude Code hands their bytes to mods only as a prompt is sent. In that mode, press Master prompt on a prompt with pasted images and a message asks you to press Enter. Enter then reads the images, enhances the prompt at the deep level and sends the result straight away, with the images still attached, so you don't see the enhanced prompt before Claude does. Press Master prompt again, or change the mode, to cancel. Without pasted images, the mode works like deep. In other modes, save the image to a file and put its path in the prompt.
 - **URLs** must end in an image extension (`.png`, `.jpg`, ...), and are fetched through Claude Code with a 15-second limit.
 - Images reach the model by adding them to Master prompt's own request on its way out. Where an organization's policy or a request-signing provider (such as Bedrock) stops that, a message says the image wasn't attached and the prompt is enhanced from its text.
 

@@ -21,7 +21,8 @@ export interface Undo {
 export type Layout = 'bar' | 'classic'
 
 // How much an enhancement spends: the `budget` setting's levels.
-export type Budget = 'light' | 'standard' | 'deep'
+// `deep + images` is deep that also reads pasted images, enhancing and sending on Enter.
+export type Budget = 'light' | 'standard' | 'deep' | 'deep + images'
 
 declare module 'claude-code' {
   interface PluginState {
