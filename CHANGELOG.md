@@ -4,6 +4,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ## [Unreleased]
 
+### Added
+
+- A fourth mode, **deep + images**: press Master prompt on a prompt with pasted images, then Enter, and it reads the images, enhances the prompt at the deep level and sends it. The same checks and limits as image files apply. Without pasted images it works like deep.
+
 ### Changed
 
 - The enhancer is back to its earlier, more ambitious instruction: it raises the bar and adds ideas again, instead of keeping strictly to the scope you wrote.
