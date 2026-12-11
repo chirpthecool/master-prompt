@@ -1,6 +1,6 @@
 {
   "name": "master-prompt",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "A lightweight prompt enhancer: one press turns your rough prompt into a clearer, more complete one. Also shows your usage limits and prompt-cache timer next to the prompt box",
   "types": "./types/index.d.ts",
   "author": {
