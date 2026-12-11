@@ -6,7 +6,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 ### Added
 
-- A mode selector next to Master prompt in the Desktop bar and in VS Code: **light ▾** opens light, standard and deep, and the pick decides how each press enhances. It's remembered across sessions; until you pick, the budget setting decides.
+- A mode selector next to Master prompt in the Desktop bar and in VS Code: one dim word (**light**, **standard** or **deep**) that moves to the next mode on each press, and the mode decides how each press enhances. It's remembered across sessions; until you pick, the budget setting decides.
 
 ## [0.4.0] - 2026-12-10
 

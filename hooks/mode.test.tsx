@@ -47,51 +47,61 @@ const rig = (on: On, store: Record<string, unknown> | 'locked' = {}) => {
   })
   return { box, calls, toasts, gate }
 }
-const modeLabel = async (ui: Ui) => ((await ui.find({ type: 'Button', key: 'mode' } as never)) as Btn | undefined)?.props.label
-const options = async (ui: Ui) =>
-  (await Promise.all(['light', 'standard', 'deep'].map(n => ui.find({ type: 'Button', key: `mode-${n}` } as never)))) as (Btn | undefined)[]
+const modeButton = async (ui: Ui) => (await ui.find({ type: 'Button', key: 'mode' } as never)) as (Btn & { children?: unknown[] }) | undefined
+const modeLabel = async (ui: Ui) => (await modeButton(ui))?.props.label
 // Press Master prompt on either surface: the Desktop pill is a Client, VS Code's a Button.
 const pressMaster = async (ui: Ui & { post?: (d: unknown, q: { in: string }) => Promise<void> }, surface: string) =>
   surface === 'desktop' ? ui.post!({ press: true }, { in: 'master' }) : ui.press({ key: 'master' })
+const buttonCount = async (ui: Ui) => {
+  type N = { type?: string; children?: unknown[] }
+  const count = (n: N | undefined): number => (n === undefined ? 0 : (n.type === 'Button' ? 1 : 0) + (n.children ?? []).reduce<number>((a, c) => a + (typeof c === 'object' ? count(c as N) : 0), 0))
+  return count((await ui.find({ type: 'Box' } as never)) as N | undefined)
+}
 
 for (const surface of ['desktop', 'vscode'] as const) {
-  test(`${surface}: the selector opens a menu with the current mode ticked; a pick closes it and is used`, async ($, on) => {
+  test(`${surface}: one dim word names the mode and cycles light, standard, deep on each press; the pick is used`, async ($, on) => {
     const r = rig(on)
     await $.session.start({ cwd: '/', surface, isInteractive: true })
     const ui = (await $.ui.mount({ ...BAND, surface })) as unknown as Ui
-    expect(await modeLabel(ui)).toBe('light ▾') // its label, and so its accessible name, names the mode
-    expect((await options(ui)).every(o => o === undefined)).toBe(true) // closed
+    const b = await modeButton(ui)
+    // A plain, dim label alone (as Compact): no frame, no children; the label is its accessible name.
+    expect(b?.props).toMatchObject({ label: 'light', plain: true, dimColor: true })
+    expect(b?.children ?? []).toEqual([])
+    const before = await buttonCount(ui)
 
     await ui.press({ key: 'mode' })
-    const [light, standard, deep] = await options(ui)
-    expect(light?.props).toMatchObject({ label: '✓ light', autoFocus: true }) // the current one ticked, focus starts there
-    expect(standard?.props.label).toBe('standard')
-    expect(deep?.props.label).toBe('deep')
-
-    await ui.press({ key: 'mode-deep' })
-    expect((await options(ui)).every(o => o === undefined)).toBe(true) // closed by the pick
-    expect(await modeLabel(ui)).toBe('deep ▾')
-
+    expect(await modeLabel(ui)).toBe('standard')
+    expect(await buttonCount(ui)).toBe(before) // no menu: nothing opens, so the row never grows or wraps
+    await ui.press({ key: 'mode' })
+    expect(await modeLabel(ui)).toBe('deep')
     await pressMaster(ui as never, surface)
     expect(r.calls.at(-1)).toMatchObject({ model: 'opus', effort: 'high', maxTokens: 8192 }) // deep reached the call
-
-    // Pressing the selector again closes an open menu.
     await ui.press({ key: 'mode' })
-    await ui.press({ key: 'mode' })
-    expect((await options(ui)).every(o => o === undefined)).toBe(true)
+    expect(await modeLabel(ui)).toBe('light') // round again
+    r.box.text = 'add a signup page' // a new prompt (pressing on the same enhanced text steps up instead)
+    await pressMaster(ui as never, surface)
+    expect(r.calls.at(-1)).toMatchObject({ model: 'sonnet', effort: 'low', maxTokens: 2048 })
     await ui.unmount()
   })
 }
+
+test('two quick presses move two steps', async ($, on) => {
+  rig(on)
+  await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
+  const ui = (await $.ui.mount({ ...BAND, surface: 'vscode' })) as unknown as Ui
+  await Promise.all([ui.press({ key: 'mode' }), ui.press({ key: 'mode' })])
+  expect(await modeLabel(ui)).toBe('deep')
+  await ui.unmount()
+})
 
 test('the pick is kept between sessions and comes back on start', async ($, on) => {
   const r = rig(on)
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = (await $.ui.mount({ ...BAND, surface: 'desktop' })) as unknown as Ui
   await ui.press({ key: 'mode' })
-  await ui.press({ key: 'mode-standard' })
   // A new session (or a restart) reads it back from the store.
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
-  expect(await modeLabel(ui)).toBe('standard ▾')
+  expect(await modeLabel(ui)).toBe('standard')
   await (ui as unknown as { post: (d: unknown, q: { in: string }) => Promise<void> }).post({ press: true }, { in: 'master' })
   expect(r.calls.at(-1)).toMatchObject({ model: 'sonnet', effort: 'medium' })
   await ui.unmount()
@@ -101,20 +111,22 @@ test('a stored mode from an earlier session is used from the start', async ($, o
   const r = rig(on, { budget: 'deep' })
   await $.session.start({ cwd: '/', surface: 'vscode', isInteractive: true })
   const ui = (await $.ui.mount({ ...BAND, surface: 'vscode' })) as unknown as Ui
-  expect(await modeLabel(ui)).toBe('deep ▾')
+  expect(await modeLabel(ui)).toBe('deep')
   await ui.press({ key: 'master' })
   expect(r.calls.at(-1)?.model).toBe('opus')
   await ui.unmount()
 })
 
 for (const [name, stored] of [['nothing', {}], ['an unknown name', { budget: 'turbo' }], ['a number', { budget: 3 }]] as const) {
-  test(`with ${name} stored, the budget setting's mode is used`, { options: { budget: 'standard' } }, async ($, on) => {
+  test(`with ${name} stored, the budget setting's mode is used, and the cycle starts from it`, { options: { budget: 'standard' } }, async ($, on) => {
     const r = rig(on, stored)
     await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
     const ui = (await $.ui.mount({ ...BAND, surface: 'desktop' })) as unknown as Ui
-    expect(await modeLabel(ui)).toBe('standard ▾')
+    expect(await modeLabel(ui)).toBe('standard')
     await (ui as unknown as { post: (d: unknown, q: { in: string }) => Promise<void> }).post({ press: true }, { in: 'master' })
     expect(r.calls.at(-1)).toMatchObject({ model: 'sonnet', effort: 'medium' })
+    await ui.press({ key: 'mode' })
+    expect(await modeLabel(ui)).toBe('deep')
     await ui.unmount()
   })
 }
@@ -128,7 +140,7 @@ test('changing the mode during an enhancement leaves the request already sent al
   const run = ui.press({ key: 'master' })
   await called
   await ui.press({ key: 'mode' })
-  await ui.press({ key: 'mode-deep' })
+  await ui.press({ key: 'mode' })
   r.gate.release()
   await run
   expect(r.calls).toHaveLength(1)
@@ -142,17 +154,12 @@ test('changing the mode during an enhancement leaves the request already sent al
   await ui.unmount()
 })
 
-test('sending the prompt closes the menu; a store that cannot be written says so and keeps the pick', async ($, on) => {
+test('a store that cannot be written says so and keeps the pick for the session', async ($, on) => {
   const r = rig(on, 'locked')
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   const ui = (await $.ui.mount({ ...BAND, surface: 'desktop' })) as unknown as Ui
   await ui.press({ key: 'mode' })
-  await $.prompt.submit({ text: 'hi', wait: false, origin: { kind: 'composer' } })
-  expect((await options(ui)).every(o => o === undefined)).toBe(true)
-
-  await ui.press({ key: 'mode' })
-  await ui.press({ key: 'mode-deep' })
-  expect(await modeLabel(ui)).toBe('deep ▾') // used for this session
+  expect(await modeLabel(ui)).toBe('standard')
   expect(r.toasts.some(t => t.includes("Couldn't save the mode"))).toBe(true)
   await ui.unmount()
 })
