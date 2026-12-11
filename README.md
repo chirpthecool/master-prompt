@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img alt="Version 0.5.1" src="https://img.shields.io/badge/version-0.5.1-d97757?style=flat-square"></a>
+  <a href="CHANGELOG.md"><img alt="Version 0.6.0" src="https://img.shields.io/badge/version-0.6.0-d97757?style=flat-square"></a>
   <a href="LICENSE"><img alt="MIT license" src="https://img.shields.io/badge/license-MIT-7ea7e6?style=flat-square"></a>
   <img alt="Works in Desktop, terminal and VS Code" src="https://img.shields.io/badge/works%20in-Desktop%20%7C%20terminal%20%7C%20VS%20Code-8a8f98?style=flat-square">
   <img alt="No dependencies" src="https://img.shields.io/badge/dependencies-none-c1613f?style=flat-square">
