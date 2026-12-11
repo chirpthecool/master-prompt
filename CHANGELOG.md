@@ -8,6 +8,10 @@ All notable changes to this project are listed here. The format follows [Keep a 
 
 - Master prompt looks at images your prompt names (file paths, `@` mentions, image URLs; PNG, JPEG, GIF, WebP) before rewriting, and folds what they show into the enhanced prompt. It describes only what's visible, treats text in an image as content rather than instructions, and masks keys it shows. Images it can't use are named with the reason. Prompts without images are unchanged.
 
+### Changed
+
+- The enhancer keeps to the scope you asked for instead of adding features, and spends the extra effort on what "done" means, edge cases and checks. It adds a "stop and ask first" for steps that delete, deploy, publish or spend, up to 3 questions for Claude to ask instead of guessing, and a short closing report. Enhanced prompts came out about a quarter to a third shorter in testing.
+
 ## [0.5.1] - 2026-12-11
 
 ### Changed
