@@ -1,6 +1,6 @@
 import type { ClientModule } from 'claude-code'
 
-import { theme } from './theme'
+import { COVER, theme } from './theme'
 
 // Desktop's classic layout: the small ⌃ on the footer row that brings the bar back. A
 // Client, since the footer's own Buttons cannot be pressed; it posts, the hooks switch.
@@ -24,8 +24,9 @@ const ExpandButton: ClientModule<Record<string, never>, State> = (_props, surfac
   // One row of dim text like the footer's figures, no chip: a framed chip stood as tall as
   // the ✦ above it and ran into it. Theme keys, as it sits on the app's own background.
   return (
-    <Box paddingX={1}>
+    <Box position="relative" paddingX={1}>
       <Text color={hover ? theme.value : theme.label}>⌃</Text>
+      <Box {...COVER} />
     </Box>
   )
 }

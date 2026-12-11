@@ -1,6 +1,6 @@
 import type { ClientModule } from 'claude-code'
 
-import { ease, hsl, mix, theme } from './theme'
+import { COVER, ease, hsl, mix, theme } from './theme'
 
 const C = theme.color
 const R = theme.rainbow
@@ -96,17 +96,19 @@ const MasterButton: ClientModule<Props, State> = (props, surface) => {
     // No border and no tile: a border costs a row above and below, and the tile drew as a
     // wide padded block at body size; the ✦ is a caption glyph like the letters.
     return (
-      <Box backgroundColor={chip} paddingX={1} flexDirection="row" alignItems="center" gap={1}>
+      <Box position="relative" backgroundColor={chip} paddingX={1} flexDirection="row" alignItems="center" gap={1}>
         <Text size="caption" color={mix(P.glyph, C.textMuted, ld)}>{glyph}</Text>
         <Box flexDirection="row">{letters}</Box>
+        <Box {...COVER} />
       </Box>
     )
   }
 
   return (
-    <Box {...(props.compact ? {} : { borderStyle: 'round', borderColor: edge })} backgroundColor={bg} paddingX={1} flexDirection="row" gap={1}>
+    <Box {...(props.compact ? {} : { borderStyle: 'round', borderColor: edge })} position="relative" backgroundColor={bg} paddingX={1} flexDirection="row" gap={1}>
       <Text color={glyphColor}>{glyph}</Text>
       {props.iconOnly ? null : <Text size="caption" weight="medium" color={fg}>{label}</Text>}
+      {props.compact ? null : <Box {...COVER} />}
     </Box>
   )
 }
