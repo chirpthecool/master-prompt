@@ -3,21 +3,20 @@ import type { ClientModule } from 'claude-code'
 import { ease, mix, theme } from './theme'
 
 const C = theme.color
-const P = theme.pill
+const BAR = theme.top.bar
 
-// Desktop's bar: the prompt cache figure and Compact in one control. At rest it reads as the
-// cache (`warm 53m cache`, beside the ring the hooks draw: a Client has no Svg); while the pointer is over it, or while Compact is
-// asking, the label cross-fades to Compact. A press always means Compact: the cache figure
-// has no action of its own. It posts; the hooks run the same pressCompact as before, its
-// ask-first step included. `working`: Claude is mid-turn, Compact can't run, presses are ignored.
-// Drawn here, not with the host's Button, because only a Client can fade: it paints its own
-// chip (as the Master prompt pill does), so its colours are fixed and blend to that chip.
+// Desktop's bar: the prompt cache figure and Compact in one control. At rest it is the cache
+// figure exactly as before (`warm 53m` and `cache`, no background, the app's own theme colours,
+// beside the ring the hooks draw: a Client has no Svg). While the pointer is over it, or while
+// Compact is asking, it fades to Compact. A press always means Compact: the cache figure has no
+// action of its own. It posts; the hooks run the same pressCompact, its ask-first step included.
+// `working`: Claude is mid-turn, Compact can't run, presses are ignored.
 type Props = { value: string; armed: boolean; working: boolean }
 type Ctl = { rest: boolean; working: boolean }
 type State = { show: number; ctl: Ctl }
 
-// Wide enough (padding included) for `Compact now?` and `warm 59m cache`, so the label swap never moves the bar.
-const WIDTH = 16
+// `warm 59m cache` (and `Compact now?`) in cells, so the swap never moves the bar.
+const WIDTH = 14
 
 const CacheButton: ClientModule<Props, State> = (props, surface) => {
   const { Box, Text } = surface.elements
@@ -53,24 +52,20 @@ const CacheButton: ClientModule<Props, State> = (props, surface) => {
   st.ctl.working = props.working
   // Asking ("Compact now?") keeps Compact in view without the pointer.
   const t = props.armed ? 1 : st.show
-  // Out, then in: the cache text fades out over the first half, Compact in over the second.
-  // The two never show at once, and Compact is not drawn at all until its half, because a
-  // label in the chip's colour is not invisible: laid over the cache text it cuts holes in it.
-  // Each half eased on its own, so both show a few frames of fade.
+  // Out, then in: the cache text fades out over the first half, Compact in over the second,
+  // each half eased. Only one is ever drawn: a label in the background's colour is not
+  // invisible over other text, it cuts holes in it. At either end each is in the app's own
+  // theme colours; only mid-fade, which needs numbers to blend, are they the sampled hex.
   const out = ease(t * 2)
   const into = ease(t * 2 - 1)
-  const cacheFg = (c: string) => mix(c, P.chip, out)
-  const compactColor = props.working ? P.muted : props.armed ? P.glyph : C.text
+  const fade = (key: string, hex: string, k: number) => (k === 0 ? key : mix(hex, BAR, k))
   const label = props.armed ? 'Compact now?' : 'Compact'
+  const [compactKey, compactHex] = props.working ? [theme.label, C.textMuted] : props.armed ? [theme.cold, theme.pill.glyph] : [theme.value, C.text]
   return (
-    <Box position="relative" backgroundColor={P.chip} paddingX={1} minWidth={WIDTH} flexDirection="row" alignItems="center" gap={1}>
-      <Text size="caption" bold color={cacheFg(C.text)}>{props.value}</Text>
-      <Text size="caption" color={cacheFg(P.muted)}>cache</Text>
-      {into > 0 ? (
-        <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="row" alignItems="center" justifyContent="center">
-          <Text size="caption" weight="medium" color={mix(P.chip, compactColor, into)}>{label}</Text>
-        </Box>
-      ) : null}
+    <Box minWidth={WIDTH} flexDirection="row" alignItems="center" gap={1}>
+      {into > 0 ? <Text size="caption" color={fade(compactKey, compactHex, 1 - into)}>{label}</Text> : null}
+      {into > 0 ? null : <Text size="caption" bold color={fade(theme.value, C.text, out)}>{props.value}</Text>}
+      {into > 0 ? null : <Text size="caption" color={fade(theme.label, C.textMuted, out)}>cache</Text>}
     </Box>
   )
 }
