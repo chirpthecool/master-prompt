@@ -1,6 +1,6 @@
 import { expect, test } from 'claude-code/testing'
 
-import { untilReset, usageColor, usageStyle } from './usage'
+import { figureHint, untilReset, usageColor, usageStyle } from './usage'
 
 test('colour follows the theme: text, then blue from 50%, orange from 90%', () => {
   expect(usageColor(0)).toBe('text')
@@ -45,4 +45,14 @@ test('reset times read as d/h/m', () => {
   expect(untilReset(45 * 60_000)).toBe('45m')
   expect(untilReset(0)).toBe('<1m')
   expect(untilReset((25 * 60 + 5) * 60_000)).toBe('1d 1h')
+})
+
+test('figureHint: what each bar figure measures, and when a limit resets', () => {
+  const at = 1_000_000
+  expect(figureHint('context', undefined, at)).toBe('Context window in use; Compact frees it')
+  expect(figureHint('5h', at + (2 * 60 + 14) * 60_000, at)).toBe('5-hour limit, resets in 2h 14m')
+  expect(figureHint('7d', at + (3 * 24 + 4) * 3_600_000, at)).toBe('Weekly limit, resets in 3d 4h')
+  expect(figureHint('5h', undefined, at)).toBe('5-hour limit') // no reset time known
+  expect(figureHint('5h', at - 1, at)).toBe('5-hour limit') // a reset already past says nothing stale
+  expect(figureHint('5h', Number.NaN, at)).toBe('5-hour limit')
 })

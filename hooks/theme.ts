@@ -53,14 +53,12 @@ export const theme = {
       high: '#d97757', // Claude orange; Img3's cache ring ≈#f08858 reads 2.5:1 on white
     },
     cache: '#d97757', // the cache ring, as high
-    // Img4's blue glow round the bar (≈#3078f0), on hover only. The band above the box
-    // refuses `blur`, so it is a blue rounded outline instead; a theme key for light themes.
-    glow: 'suggestion',
-    // Rows the two outlines reach past the bar's one row (~15.8px a row): the cache's
-    // close round its figure, the hover outline further out, inside the band's ~11px
-    // margin. Provisional: measured from one screenshot, not yet seen drawn.
+    // Rows the cache's outline reaches past the bar's one row (~15.8px a row), close
+    // round its figure, inside the band's ~11px margin.
     cacheOverhang: 0.35,
-    glowOverhang: 0.6,
+    // Rows above its figure a hover card is placed. The desktop draws a Box revealed on
+    // hover as a card of its own (fill, edge, sized to what it holds), not as an outline.
+    hintLift: 0.6,
   },
   // The bar's Master prompt pill, drawn inside its Client (its own background, so fixed
   // colours are safe on any theme).

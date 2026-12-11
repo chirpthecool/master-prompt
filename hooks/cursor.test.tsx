@@ -22,7 +22,7 @@ const expectCovered = (tree: Node, where: string) => {
   expect(boxes.length > 0).toBe(true)
   for (const b of boxes) {
     const last = kids(b).at(-1)
-    if (!isCover(last) || b.props?.position !== 'relative') throw new Error(`${where}: text not covered in ${JSON.stringify(kids(b).map(c => c.type))}`)
+    if (!isCover(last) || !['relative', 'absolute'].includes(b.props?.position as string)) throw new Error(`${where}: text not covered in ${JSON.stringify(kids(b).map(c => c.type))}`)
   }
 }
 
