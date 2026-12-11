@@ -2,17 +2,11 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
-
-### Changed
-
-- The mode selector is one dim word (**light**, **standard** or **deep**) that moves to the next mode on each press, instead of a framed **light ▾** that opened a row of three more buttons and wrapped the bar.
-
 ## [0.5.0] - 2026-12-11
 
 ### Added
 
-- A mode selector next to Master prompt in the Desktop bar and in VS Code: **light ▾** opens light, standard and deep, and the pick decides how each press enhances. It's remembered across sessions; until you pick, the budget setting decides.
+- A mode selector next to Master prompt in the Desktop bar and in VS Code: one dim word (**light**, **standard** or **deep**) that moves to the next mode on each press, and the mode decides how each press enhances. It's remembered across sessions; until you pick, the budget setting decides.
 
 ## [0.4.0] - 2026-12-10
 
@@ -59,7 +53,6 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Prompt-cache timer showing minutes left, or "cold".
 - Master prompt button that rewrites the prompt in the prompt box and leaves it unsent, in the Desktop app, the terminal and VS Code.
 
-[Unreleased]: https://github.com/chirpthecool/master-prompt/compare/v0.5.0...HEAD
 [0.5.0]: https://github.com/chirpthecool/master-prompt/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/chirpthecool/master-prompt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/chirpthecool/master-prompt/compare/v0.2.0...v0.3.0
