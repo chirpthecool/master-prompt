@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Master prompt looks at images your prompt names (file paths, `@` mentions, image URLs; PNG, JPEG, GIF, WebP) before rewriting, and folds what they show into the enhanced prompt. It describes only what's visible, treats text in an image as content rather than instructions, and masks keys it shows. Images it can't use are named with the reason. Prompts without images are unchanged.
+
 ## [0.5.1] - 2026-12-11
 
 ### Changed
@@ -59,6 +65,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Prompt-cache timer showing minutes left, or "cold".
 - Master prompt button that rewrites the prompt in the prompt box and leaves it unsent, in the Desktop app, the terminal and VS Code.
 
+[Unreleased]: https://github.com/chirpthecool/master-prompt/compare/v0.5.1...HEAD
 [0.5.1]: https://github.com/chirpthecool/master-prompt/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/chirpthecool/master-prompt/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/chirpthecool/master-prompt/compare/v0.3.0...v0.4.0
