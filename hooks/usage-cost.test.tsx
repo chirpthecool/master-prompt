@@ -33,7 +33,7 @@ test('one press: exactly one light call, prompt holds only the instruction and t
   expect(calls[0]!.effort).toBe('low')
   expect(calls[0]!.thinking).toBe(false)
   expect(calls[0]!.maxTokens! <= 2048).toBe(true)
-  expect(calls[0]!.prompt.length <= 600 + ROUGH_PROMPT.length).toBe(true) // no history, files or system prompt
+  expect(calls[0]!.prompt.length <= 1900 + ROUGH_PROMPT.length).toBe(true) // the instruction alone: no history, files or system prompt
   await ui.unmount()
 })
 
