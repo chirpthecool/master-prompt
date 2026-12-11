@@ -25,6 +25,6 @@ export type Budget = 'light' | 'standard' | 'deep'
 
 declare module 'claude-code' {
   interface PluginState {
-    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean; undo: Undo | null; layout: Layout; budget: Budget | null; budgetMenu: boolean }
+    'master-prompt': { gauges: Gauges; now: number; isRewriting: boolean; compactArmed: boolean; undo: Undo | null; layout: Layout; budget: Budget | null }
   }
 }
