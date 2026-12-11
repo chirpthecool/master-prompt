@@ -7,10 +7,15 @@ All notable changes to this project are listed here. The format follows [Keep a 
 ### Added
 
 - Master prompt looks at images your prompt names (file paths, `@` mentions, image URLs; PNG, JPEG, GIF, WebP) before rewriting, and folds what they show into the enhanced prompt. It describes only what's visible, treats text in an image as content rather than instructions, and masks keys it shows. Images it can't use are named with the reason. Prompts without images are unchanged.
+- In the Desktop bar, pointing at the context, 5h or 7d figure shows a card saying what it measures and when the limit resets.
 
 ### Changed
 
 - The enhancer keeps to the scope you asked for instead of adding features, and spends the extra effort on what "done" means, edge cases and checks. It adds a "stop and ask first" for steps that delete, deploy, publish or spend, up to 3 questions for Claude to ask instead of guessing, and a short closing report. Enhanced prompts came out about a quarter to a third shorter in testing.
+
+### Fixed
+
+- An empty bubble appeared above the left end of the Desktop bar while the pointer was over it. It was the bar's hover outline, which the app draws as an empty card; the outline is gone.
 
 ## [0.5.1] - 2026-12-11
 

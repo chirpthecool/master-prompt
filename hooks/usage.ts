@@ -19,6 +19,15 @@ export const untilReset = (ms: number) => {
 }
 
 // At 100% or past it, the figure becomes the time until the window resets.
+const NAMES: Record<string, string> = { context: 'Context window', '5h': '5-hour limit', '7d': 'Weekly limit' }
+
+// A bar figure's hover card: what it measures and, for a limit, when it resets.
+export const figureHint = (name: string, resetsAt: number | undefined, at: number) => {
+  const what = NAMES[name] ?? name
+  if (name === 'context') return `${what} in use; Compact frees it`
+  return resetsAt !== undefined && Number.isFinite(resetsAt) && resetsAt > at ? `${what}, resets in ${untilReset(resetsAt - at)}` : what
+}
+
 export const usageStyle = (name: string, pct: number | undefined, resetsAt?: number, at = 0): UsageStyle => {
   if (pct === undefined || !Number.isFinite(pct)) {
     return { text: '–', color: U.missing, bold: false, alt: `${name} usage unavailable` }

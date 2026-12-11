@@ -360,6 +360,9 @@ const SURVEY = { ...BAND, props: { ...BAND.props, hasSurvey: true } }
 type Found = { type: string; props: Record<string, unknown>; hover?: Record<string, unknown>; text?: string; children?: Found[] }
 const all = (n: Found | undefined, type: string): Found[] =>
   n === undefined ? [] : [...(n.type === type ? [n] : []), ...(n.children ?? []).flatMap(c => (typeof c === 'object' ? all(c, type) : []))]
+// The words on screen with nothing hovered: a Box drawn `display: none` shows none of its own.
+const shown = (n: Found): string =>
+  n.props?.display === 'none' ? '' : (n.children ?? []).map(c => (c !== null && typeof c === 'object' ? shown(c) : String(c ?? ''))).join('')
 
 test('desktop bar: context, 5h, 7d, the cache, then the Master prompt pill, live', async ($, on) => {
   engine(on)
@@ -376,7 +379,7 @@ test('desktop bar: context, 5h, 7d, the cache, then the Master prompt pill, live
   const root = async () => (await ui.find({ type: 'Box' } as never)) as unknown as Found
 
   // In the reference's order: figure then label, the cache warm with its minutes.
-  expect(/^25%context42%5h92%7d/.test((await root()).text ?? '')).toBe(true)
+  expect(/^25%context42%5h92%7d/.test(shown(await root()))).toBe(true)
   const cacheText = async () => ((await ui.find({ type: 'Client', key: 'compact' } as never)) as unknown as Found).props.props as { value: string }
   expect((await cacheText()).value).toBe('warm 53m')
   const pill = (await ui.find({ type: 'Client', key: 'master' } as never)) as unknown as Found
@@ -393,20 +396,28 @@ test('desktop bar: context, 5h, 7d, the cache, then the Master prompt pill, live
   expect((await ui.find({ type: 'Text', text: /^92%$/ }))?.props.color).toBe('text')
 
   // One row: no Box in the flow has a border (each costs a row above and below). The cache's
-  // orange outline and the hover outline are layers spanning their Box by offsets, not by
-  // a percentage size, so they take no room.
+  // orange outline is a layer spanning its Box by offsets, not by a percentage size, so it
+  // takes no room.
   const boxes = all(await root(), 'Box')
   expect(boxes.filter(b => b.props?.borderStyle !== undefined && b.props?.position !== 'absolute').length).toBe(0)
   const cache = boxes.find(b => b.props.key === 'cache')!
   const ring = cache.children!.find(c => c.type === 'Box')!
   expect(ring.props).toMatchObject({ position: 'absolute', left: 0, right: 0, top: -theme.top.cacheOverhang, bottom: -theme.top.cacheOverhang, borderStyle: 'round', borderColor: 'claude' })
-  const outline = boxes.find(b => b.props.display === 'none')!
-  expect(outline.props).toMatchObject({ position: 'absolute', left: 0, right: 0, top: -theme.top.glowOverhang, bottom: -theme.top.glowOverhang, borderStyle: 'round', borderColor: 'suggestion' })
-  for (const b of [ring, outline]) expect(b.props.width === undefined && b.props.height === undefined).toBe(true)
-  expect(theme.top.glowOverhang > theme.top.cacheOverhang).toBe(true) // the two never draw on one line
-  expect(outline.hover).toEqual({ display: 'flex' }) // revealed while the pointer is over the keyed bar
-  const bar = boxes.find(b => b.props?.key === 'bar')!
-  expect(bar.children!.includes(outline as never)).toBe(true) // the outline spans the keyed bar it lights in
+  expect(ring.props.width === undefined && ring.props.height === undefined).toBe(true)
+
+  // The desktop draws a Box revealed on hover as a card of its own (fill, edge, sized to what
+  // it holds), so every one must hold words: an empty one was an empty bubble over the bar.
+  // Each figure has its own card, above it, saying what the figure measures.
+  const cards = boxes.filter(b => b.props?.display === 'none')
+  expect(cards.map(c => (c.children ?? []).map(k => shown(k)).join(''))).toEqual(['Context window in use; Compact frees it', '5-hour limit', 'Weekly limit'])
+  for (const [i, label] of ['context', '5h', '7d'].entries()) {
+    const card = cards[i]!
+    expect(card.props).toMatchObject({ position: 'absolute', top: -theme.top.hintLift, left: 0 }) // over the rows above: nothing moves
+    expect(card.props.borderStyle).toBeUndefined() // the frame is the app's card
+    expect(card.hover).toEqual({ display: 'flex' })
+    // In its own keyed figure, so only the figure under the pointer shows its card.
+    expect(boxes.find(b => b.props?.key === label)!.children!.includes(card as never)).toBe(true)
+  }
 
   // Counts down, then cold with an empty ring.
   await clock.advance(50 * 60_000)
@@ -432,6 +443,10 @@ test('desktop bar: a full limit shows its reset countdown in orange; missing dat
   const full = await ui.find({ type: 'Text', text: /^↻ 2h 14m$/ })
   expect(full?.props).toMatchObject({ color: 'claude', bold: true })
   expect((await ui.find({ type: 'Text', text: /^–$/ }))?.props.color).toBe('inactive') // 7d not reported
+  // The hover cards say when the limit resets, counting down with the clock.
+  expect(await ui.find({ type: 'Text', text: /^5-hour limit, resets in 2h 14m$/ })).toBeDefined()
+  await clock.advance(60 * 60_000)
+  expect(await ui.find({ type: 'Text', text: /^5-hour limit, resets in 1h 14m$/ })).toBeDefined()
   await ui.unmount()
 })
 
