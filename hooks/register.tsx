@@ -4,6 +4,7 @@ import type { Elements, EngineInterface, Register, RenderSurface, SessionUsage }
 
 import type { Budget, Gauges, Layout, Undo } from '../types'
 
+import { attachToBody, findImageRefs, imageSection, loadImages, maskSecrets, type Loaded, type Skipped } from './images'
 import { COVER, theme } from './theme'
 import { usageLevel, usageStyle } from './usage'
 
@@ -138,9 +139,37 @@ async function rewrite($: EngineInterface) {
     return
   }
   if (again) $.ui.toast(`Enhancing again with more effort (${L.name})`)
+  // Images only when the text names one: any other prompt makes the same one call as before.
+  const refs = findImageRefs(text)
   await update($, isRewriting, () => true)
+  let loaded: Loaded[] = []
   try {
-    const r = await $.model.complete({ model: L.model, prompt: MASTER + text, maxTokens: L.maxTokens, effort: L.effort, thinking: false })
+    const ask = (prompt: string) => $.model.complete({ model: L.model, prompt, maxTokens: L.maxTokens, effort: L.effort, thinking: false })
+    let prompt = MASTER + text
+    if (refs.length > 0) {
+      let skipped: Skipped[]
+      ;({ loaded, skipped } = await loadImages($, refs, Math.random().toString(36).slice(2, 10)))
+      if (skipped.length > 0) $.ui.toast(`Not inspected: ${skipped.map(s => `${s.ref} (${s.why})`).join('; ')}`)
+      if (loaded.length > 0) {
+        prompt = MASTER.slice(0, MASTER.lastIndexOf('Rough prompt:')) + imageSection(loaded, skipped) + 'Rough prompt:\n' + text
+        for (const l of loaded) pendingImages.set(l.id, l)
+      }
+    }
+    let r = await ask(prompt)
+    let withImages = loaded.length > 0
+    if (withImages) {
+      const missed = loaded.filter(l => !attachedImages.has(l.id))
+      if (!r.isAnswered && r.reason === 'api-error') {
+        // The API refused the images (a corrupt file the header check let by, say): the text alone.
+        $.ui.toast(`The model couldn't read the image${loaded.length > 1 ? 's' : ''} (${r.status ?? 'error'}), so your prompt was enhanced from its text alone`)
+        withImages = false
+        r = await ask(MASTER + text)
+      } else if (missed.length > 0) {
+        $.ui.toast(`Couldn't attach ${missed.map(m => m.ref).join(', ')} to the request, so the model did not see ${missed.length > 1 ? 'them' : 'it'}`)
+      }
+    }
+    // Secrets an image showed never reach the box, whatever the model wrote.
+    if (r.isAnswered && withImages) r = { ...r, text: maskSecrets(r.text) }
     if (r.isAnswered && r.text.trim() && r.usage.output_tokens >= L.maxTokens) {
       $.ui.toast('The enhanced prompt was too long and got cut off, so your prompt was kept; try a shorter prompt')
     } else if (r.isAnswered && r.text.trim()) {
@@ -159,8 +188,20 @@ async function rewrite($: EngineInterface) {
     // A thrown call (not a returned failure) must still tell the person, not vanish.
     $.ui.toast(`Master prompt failed (${err instanceof Error ? err.message : String(err)}); your prompt is unchanged`)
   } finally {
+    for (const l of loaded) pendingImages.delete(l.id), attachedImages.delete(l.id)
     await update($, isRewriting, () => false)
   }
+}
+
+// The images of a rewrite in flight, by id, until its call returns; and those the request took.
+const pendingImages = new Map<string, Loaded>()
+const attachedImages = new Set<string>()
+// A request body with each pending image in place of its tag, or undefined to send it as it is.
+export function withPendingImages(body: string) {
+  if (pendingImages.size === 0 || !body.includes('[[master-prompt image ')) return undefined
+  const done = attachToBody(body, pendingImages)
+  for (const id of done?.attached ?? []) attachedImages.add(id)
+  return done?.body
 }
 
 // Puts back what the box held before the last enhancement, unless it was edited since.
@@ -353,6 +394,13 @@ export const register: Register = (on, options) => {
   on('prompt.submit', async ($, e, next) => {
     await update($, undo, () => null)
     return next(e)
+  })
+
+  // Master prompt's own request, when it names images: each tag becomes that image's block.
+  // Any other request (no images pending, or no tag of ours) passes untouched.
+  on('http.fetch', async ($, e, next) => {
+    const body = typeof e.init?.body === 'string' ? withPendingImages(e.init.body) : undefined
+    return body === undefined ? next(e) : next({ ...e, init: { ...e.init, body } })
   })
 
   on('ui.message', async ($, e, next) => {
