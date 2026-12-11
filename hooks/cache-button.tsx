@@ -52,17 +52,25 @@ const CacheButton: ClientModule<Props, State> = (props, surface) => {
   st.ctl.rest = surface.isMotionReduced === true
   st.ctl.working = props.working
   // Asking ("Compact now?") keeps Compact in view without the pointer.
-  const t = props.armed ? 1 : ease(st.show)
-  const cacheFg = (c: string) => mix(c, P.chip, t)
+  const t = props.armed ? 1 : st.show
+  // Out, then in: the cache text fades out over the first half, Compact in over the second.
+  // The two never show at once, and Compact is not drawn at all until its half, because a
+  // label in the chip's colour is not invisible: laid over the cache text it cuts holes in it.
+  // Each half eased on its own, so both show a few frames of fade.
+  const out = ease(t * 2)
+  const into = ease(t * 2 - 1)
+  const cacheFg = (c: string) => mix(c, P.chip, out)
   const compactColor = props.working ? P.muted : props.armed ? P.glyph : C.text
   const label = props.armed ? 'Compact now?' : 'Compact'
   return (
     <Box position="relative" backgroundColor={P.chip} paddingX={1} minWidth={WIDTH} flexDirection="row" alignItems="center" gap={1}>
       <Text size="caption" bold color={cacheFg(C.text)}>{props.value}</Text>
       <Text size="caption" color={cacheFg(P.muted)}>cache</Text>
-      <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="row" alignItems="center" justifyContent="center">
-        <Text size="caption" weight="medium" color={mix(P.chip, compactColor, t)}>{label}</Text>
-      </Box>
+      {into > 0 ? (
+        <Box position="absolute" top={0} bottom={0} left={0} right={0} flexDirection="row" alignItems="center" justifyContent="center">
+          <Text size="caption" weight="medium" color={mix(P.chip, compactColor, into)}>{label}</Text>
+        </Box>
+      ) : null}
     </Box>
   )
 }
