@@ -101,7 +101,6 @@ The mod's own instruction and this rough prompt were sent to the model it uses b
 - If you keep typing while it works, your text wins and the enhanced prompt is dropped.
 - If something goes wrong, a message says why and your prompt stays as it was.
 - The model is told to answer in your prompt's language and to swap any key, token or password for a placeholder such as `<API_KEY>`. Check the enhanced prompt and put a value back if Claude needs it.
-- It keeps every detail and requirement you wrote and adds no features you didn't ask for. The extra care goes into what "done" means, edge cases and checks. Steps that could delete data, deploy, publish or spend money get a "stop and ask first". Where something essential is missing, it adds up to 3 questions for Claude to ask you instead of guessing. Simple prompts stay short.
 - In the Desktop app, **Undo enhancement** puts back what the box held before the last enhancement. If you've edited the enhanced prompt since, your edits stay. It goes away once you send.
 
 ### Spend more when you want to
