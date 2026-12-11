@@ -1,6 +1,6 @@
 import type { ClientModule } from 'claude-code'
 
-import { ease, mix, theme } from './theme'
+import { COVER, ease, mix, theme } from './theme'
 
 const C = theme.color
 const BAR = theme.top.bar
@@ -62,10 +62,11 @@ const CacheButton: ClientModule<Props, State> = (props, surface) => {
   const label = props.armed ? 'Compact now?' : 'Compact'
   const [compactKey, compactHex] = props.working ? [theme.label, C.textMuted] : props.armed ? [theme.cold, theme.pill.glyph] : [theme.value, C.text]
   return (
-    <Box minWidth={WIDTH} flexDirection="row" alignItems="center" gap={1}>
+    <Box position="relative" minWidth={WIDTH} flexDirection="row" alignItems="center" gap={1}>
       {into > 0 ? <Text size="caption" color={fade(compactKey, compactHex, 1 - into)}>{label}</Text> : null}
       {into > 0 ? null : <Text size="caption" bold color={fade(theme.value, C.text, out)}>{props.value}</Text>}
       {into > 0 ? null : <Text size="caption" color={fade(theme.label, C.textMuted, out)}>cache</Text>}
+      <Box {...COVER} />
     </Box>
   )
 }
