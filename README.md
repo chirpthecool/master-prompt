@@ -109,7 +109,7 @@ A token is a small piece of text, about 4 characters of English. Models are limi
 
 Press Master prompt again while the box still holds its enhanced prompt, unchanged, and it enhances that text again one level up. Once you edit the text or type a new prompt, the next press starts back at your budget.
 
-To start higher every time, change the **Master prompt budget** setting. Claude Code asks for it when you install the mod, and it's also in the config menu.
+To start higher every time, pick a mode with the small **light ▾** next to Master prompt (in the Desktop bar and in VS Code): it opens light, standard and deep, the current one ticked. Your pick is remembered across sessions and restarts. Until you pick one, the **Master prompt budget** setting decides; Claude Code asks for it when you install the mod, and it's also in the config menu.
 
 | Budget | Model and effort | Longest reply | Longest prompt |
 |---|---|---|---|
