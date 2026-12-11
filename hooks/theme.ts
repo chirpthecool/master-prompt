@@ -85,6 +85,13 @@ export const theme = {
 
 export type Theme = typeof theme
 
+// The app draws a mod's Text as selectable text, so the pointer over it turns into the text
+// (I-beam) cursor; the API has no cursor or selection prop. An empty layer laid last over a
+// Box that holds only text puts a plain box under the pointer instead: the normal cursor, its
+// animation uninterrupted. Lay it in a `position="relative"` Box, never over a Button.
+// To bring the text cursor back, drop the `<Box {...COVER} />` lines.
+export const COVER = { position: 'absolute', top: 0, bottom: 0, left: 0, right: 0 } as const
+
 // Blends two #rrggbb colours: t=0 gives a, t=1 gives b.
 export const mix = (a: string, b: string, t: number) => {
   const p = (c: string, i: number) => parseInt(c.slice(1 + i * 2, 3 + i * 2), 16)

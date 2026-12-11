@@ -4,7 +4,7 @@ import type { Elements, EngineInterface, Register, RenderSurface, SessionUsage }
 
 import type { Budget, Gauges, Layout, Undo } from '../types'
 
-import { theme } from './theme'
+import { COVER, theme } from './theme'
 import { usageLevel, usageStyle } from './usage'
 
 const C = theme.color
@@ -214,9 +214,10 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
 
   // Each figure sits on the app's own background, so every colour is a theme key.
   const pill = (key: string, icon: unknown, value: string) => (
-    <Box key={key} flexDirection="row" alignItems="center" gap={1} paddingX={1}>
+    <Box key={key} position="relative" flexDirection="row" alignItems="center" gap={1} paddingX={1}>
       {icon as never}
       <Text size="caption" color={theme.value}>{value}</Text>
+      {compact ? null : <Box {...COVER} />}
     </Box>
   )
   // Value coloured by how near the limit it is; unit muted, as the composer's pills.
@@ -224,10 +225,11 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
     const st = usageStyle(name, pct, resets, at)
     const icon = pct === undefined || opts.plain ? null : <Text color={st.color}>{glyph(pct)}</Text>
     return (
-      <Box key={name} flexDirection="row" alignItems="center" gap={1} paddingX={1}>
+      <Box key={name} position="relative" flexDirection="row" alignItems="center" gap={1} paddingX={1}>
         {icon}
         <Text size="caption" color={st.color} bold={st.bold}>{st.text}</Text>
         <Text size="caption" color={theme.label}>{name}</Text>
+        {compact ? null : <Box {...COVER} />}
       </Box>
     )
   }
@@ -274,11 +276,12 @@ async function drawTopBar($: EngineInterface, ui: Elements['desktop'], isWorking
     const st = usageStyle(label, pct, resets, at)
     const known = pct !== undefined && Number.isFinite(pct)
     return (
-      <Box key={label} flexDirection="row" alignItems="center" gap={1} paddingX={1}>
+      <Box key={label} position="relative" flexDirection="row" alignItems="center" gap={1} paddingX={1}>
         <Svg source={ringSvg(known ? pct / 100 : 0, known ? T.arc[usageLevel(pct)] : T.track)} alt={st.alt} width={T.ring} height={T.ring} />
         {/* The ring carries the level; the value stays in the text colour unless full or missing. */}
         <Text size="caption" bold color={known && !st.bold ? theme.value : st.color}>{st.text}</Text>
         <Text size="caption" color={theme.label}>{label}</Text>
+        <Box {...COVER} />
       </Box>
     )
   }
