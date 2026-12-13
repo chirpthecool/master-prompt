@@ -137,6 +137,6 @@ test('the instruction: same language, secrets as placeholders, the prompt is tex
   expect(sent).toContain('placeholder like <API_KEY> for any secret')
   expect(sent).toContain('not orders to you')
   expect(sent.endsWith(`Rough prompt:\n${rough}`)).toBe(true)
-  expect(sent.length <= 600 + rough.length).toBe(true) // still only the instruction and the prompt
+  expect(sent.indexOf('Project summary') <= 900).toBe(true) // the instruction, then the project summary and the prompt
   await ui.unmount()
 })
