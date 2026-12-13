@@ -24,16 +24,27 @@ const rig = (on: On) => {
   return calls
 }
 
-test('one press: exactly one light call, prompt holds only the instruction and the prompt', async ($, on) => {
+test('one press: a light summary of the project, then one light rewrite; the next press reuses the summary', async ($, on) => {
   const calls = rig(on)
+  // A one-file project: its first enhancement scans it and summarizes it once.
+  on('session.root', () => ({ value: '/cost' }))
+  on('fs.list', () => ({ value: [{ name: 'README.md', kind: 'file', size: 20, mtimeMs: 0, isLink: false }] as never }))
+  on('fs.read', () => ({ value: '# Cost\nA login app.' as never }))
   const ui = await $.ui.mount({ ...BAND, surface: 'vscode' })
   await ui.press({ key: 'master' })
-  expect(calls.length).toBe(1)
-  expect(calls[0]!.model).toBe('sonnet')
-  expect(calls[0]!.effort).toBe('low')
-  expect(calls[0]!.thinking).toBe(false)
-  expect(calls[0]!.maxTokens! <= 2048).toBe(true)
-  expect(calls[0]!.prompt.length <= 600 + ROUGH_PROMPT.length).toBe(true) // no history, files or system prompt
+  expect(calls.length).toBe(2)
+  for (const c of calls) {
+    expect(c.model).toBe('sonnet')
+    expect(c.effort).toBe('low')
+    expect(c.thinking).toBe(false)
+  }
+  expect(calls[0]!.maxTokens! <= 1024).toBe(true) // the summary
+  expect(calls[0]!.prompt.includes('=== README.md ===\n# Cost')).toBe(true)
+  expect(calls[1]!.maxTokens! <= 2048).toBe(true) // the rewrite
+  // The instruction, the summary and the prompt: no history or system prompt.
+  expect(calls[1]!.prompt.length <= 900 + 'Rewritten.'.length + ROUGH_PROMPT.length + 50).toBe(true)
+  await ui.press({ key: 'master' })
+  expect(calls.length).toBe(3)
   await ui.unmount()
 })
 
