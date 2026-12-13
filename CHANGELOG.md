@@ -2,6 +2,16 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [0.8.0] - 2026-12-13
+
+### Added
+
+- Project discovery: the first enhancement in a project scans its files (README, docs, manifests, config, workflow and prompt files, entry points; a few KB each, within fixed budgets) and writes a short summary of what the project is and how its work runs. Every enhanced prompt is grounded in that summary and uses the project's real names, paths and workflow. Dependencies, build output, lockfiles, binaries and secret files are skipped, and secret values in config are masked. An empty project is said to be empty, and what the files don't show stays marked unknown.
+
+### Changed
+
+- The first press in a project makes one extra light call (the summary); later presses reuse it.
+
 ## [0.7.0] - 2026-12-12
 
 ### Added
@@ -84,6 +94,7 @@ All notable changes to this project are listed here. The format follows [Keep a 
 - Prompt-cache timer showing minutes left, or "cold".
 - Master prompt button that rewrites the prompt in the prompt box and leaves it unsent, in the Desktop app, the terminal and VS Code.
 
+[0.8.0]: https://github.com/chirpthecool/master-prompt/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/chirpthecool/master-prompt/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/chirpthecool/master-prompt/compare/v0.5.1...v0.6.0
 [0.5.1]: https://github.com/chirpthecool/master-prompt/compare/v0.5.0...v0.5.1
