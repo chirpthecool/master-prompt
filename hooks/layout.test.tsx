@@ -169,6 +169,14 @@ test('the chosen layout survives a mod reload; terminal and VS Code ignore it', 
   const terminal = await $.ui.mount({ plugin: 'master-prompt', component: 'PromptHint', surface: 'terminal', props: { isDraft: false, isWorking: false, hint: '?' } })
   expect((await terminal.find({ type: 'Client' } as never)) !== undefined).toBe(true)
   await terminal.unmount()
+  // Phones: the minimized look, plain figures and a bare ✦ that presses Master prompt.
+  const phone = await $.ui.mount({ plugin: 'master-prompt', component: 'PromptHint', surface: 'mobile', props: { isDraft: false, isWorking: false, hint: '?' } })
+  const star = (await phone.find({ type: 'Button' } as never)) as Found | undefined
+  expect(star?.props.label).toBe('Master prompt')
+  expect(star?.props.plain).toBe(true)
+  expect(JSON.stringify(star)).toContain('✦')
+  expect((await phone.find({ type: 'Client' } as never)) === undefined).toBe(true)
+  await phone.unmount()
 })
 
 test('the ⌃: one row of dim text, no chip; Enter, Space and a click each post one press; hover lifts it', () => {

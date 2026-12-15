@@ -269,8 +269,9 @@ async function pressCompact($: EngineInterface) {
 }
 
 // Per site: whether to draw Master prompt (custom-drawn where a Client draws, else the
-// host's own Button), and `plain` where the host draws text alone (Desktop's footer).
-type BarOptions = { button: 'drawn' | 'none'; plain?: boolean }
+// host's own Button; `icon`, that Button as a bare ✦, last), and `plain` where the host
+// draws text alone (Desktop's footer, phones).
+type BarOptions = { button: 'drawn' | 'icon' | 'none'; plain?: boolean }
 
 // One drawing for both sites under the prompt: Desktop's footer (its classic layout) and
 // the terminal's (and phones') hint line. `tail` is what the engine drew there, kept.
@@ -312,7 +313,7 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
   return (
     // Narrow panels wrap the row; the terminal's one-row line is cut at its edge instead.
     <Box flexDirection="row" alignItems="center" gap={1} flexWrap={compact ? 'nowrap' : 'wrap'}>
-      {opts.button === 'none' ? null : Client ? (
+      {opts.button === 'none' || opts.button === 'icon' ? null : Client ? (
         <Client key="master" module="./master-button.tsx" props={{ busy, compact }} />
       ) : (
         nativeMaster($, Button, busy)
@@ -325,6 +326,12 @@ async function drawBar($: EngineInterface, ui: BarElements, surface: string, tai
         cacheLabel,
       )}
       {tail === undefined ? null : <Box key="hint">{tail as never}</Box>}
+      {opts.button === 'icon' ? (
+        // The label names it for screen readers; the ✦ alone is drawn, as the minimized layout's.
+        <Button key="master" plain label={busy ? 'Rewriting' : 'Master prompt'} onPress={() => master($)}>
+          {busy ? '…' : '✦'}
+        </Button>
+      ) : null}
     </Box>
   )
 }
@@ -503,11 +510,13 @@ export const register: Register = (on, options) => {
     )
   })
 
-  // Terminal and phones: the hint line under the prompt; the engine's hint kept.
+  // Terminal and phones: the hint line under the prompt; the engine's hint kept. Phones get
+  // the minimized layout's look: plain figures and a bare ✦.
   on('ui.render', { component: 'PromptHint' }, async ($, e, next) => {
     if (e.surface === 'desktop') return next(e)
     const hint = await next(e)
-    return drawBar($, $.ui.resolve(e) as BarElements, e.surface, hint, { button: 'drawn' })
+    const opts: BarOptions = e.surface === 'mobile' ? { button: 'icon', plain: true } : { button: 'drawn' }
+    return drawBar($, $.ui.resolve(e) as BarElements, e.surface, hint, opts)
   })
 
   // Desktop: the reference bar above the box. VS Code: Master prompt alone, a small

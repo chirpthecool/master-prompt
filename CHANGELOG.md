@@ -2,6 +2,12 @@
 
 All notable changes to this project are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- Phones: the line under the prompt now looks like the minimized layout, with plain figures (5h, 7d, cache) and a bare ✦ that presses Master prompt, instead of a full "✦ Master prompt" button.
+
 ## [0.8.0] - 2026-12-13
 
 ### Added
