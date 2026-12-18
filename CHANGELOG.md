@@ -108,5 +108,5 @@ All notable changes to this project are listed here. The format follows [Keep a 
 [0.5.0]: https://github.com/chirpthecool/master-prompt/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/chirpthecool/master-prompt/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/chirpthecool/master-prompt/compare/v0.2.0...v0.3.0
-[0.2.0]: https://github.com/chirpthecool/master-prompt/compare/c32d48d...v0.2.0
-[0.1.0]: https://github.com/chirpthecool/master-prompt/commit/c32d48d
+[0.2.0]: https://github.com/chirpthecool/master-prompt/compare/784c931...v0.2.0
+[0.1.0]: https://github.com/chirpthecool/master-prompt/commit/784c931
